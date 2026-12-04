@@ -98,6 +98,7 @@ def require_tokens(label, tokens, description):
         if token not in source:
             errors.append(f"{description} is missing expected code: {token}")
 
+require_tokens("vehicle engine audio", ("Time.timeScale <= 0f", "engineSource.Pause()", "engineSource.UnPause()"), "Pause-aware engine audio");
 require_tokens("vehicle controller",
     ("FixedUpdate", "WheelCollider", "Rigidbody", "SetInput", "motorTorque", "brakeTorque", "steerAngle", "ApplyAntiRoll", "GetTractionFactor", "HasAllWheelColliders"),
     "Vehicle controller")
