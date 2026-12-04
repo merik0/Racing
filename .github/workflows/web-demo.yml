@@ -33,7 +33,8 @@ jobs:
           test -s web/game.js
           test -s web/README.md
           grep -q 'three@0.160.0' web/index.html
-          grep -q 'CarConcept.glb' web/game.js
+          grep -q 'spectral_gt_rs_game_ready.glb' web/game.js
+          grep -q 'KenneyNL/Starter-Kit-Racing/main/models/' web/game.js
           grep -q 'studio_small_09_1k.hdr' web/game.js
           grep -q 'asphalt_01_Normal.png' web/game.js
 
