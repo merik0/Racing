@@ -36,6 +36,12 @@ This is the browser prototype only. It is not the Unity project and does not pro
 - License: CC0 1.0 — https://polyhaven.com/license
 - Source: https://polyhaven.com/a/studio_small_09
 
+## Race flow
+
+- A 3-2-1 countdown starts each race and resets the player car and lap timer.
+- The three-lap prototype displays a finish screen with the completed race time and a one-tap restart.
+- This is still an early prototype: the current oval lap detection is angle-based, and AI opponents, proper checkpoint validation, and a fully modeled circuit remain planned.
+
 ## Current status
 This is a separate browser prototype, not a Unity build or Android APK. GitHub Actions checks JavaScript syntax and required asset references. Real rendering, controls, performance and model orientation still require testing in a browser on the target phone.
 
