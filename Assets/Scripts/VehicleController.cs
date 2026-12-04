@@ -28,6 +28,7 @@ public class VehicleController : MonoBehaviour
     private bool wheelSetupWarningShown;
 
     public float SpeedKph => body ? body.velocity.magnitude * 3.6f : 0f;
+    public float BrakeInput => brake;
 
     private void Awake()
     {
