@@ -104,6 +104,11 @@ require_tokens("scene bootstrap",
 require_tokens("Unity validation entry point",
     ("CreateBaseSceneForValidation", "EditorBuildSettings.scenes", "EditorApplication.Exit(1)"),
     "Unity validation entry point")
+require_tokens("editor tools",
+    ("ConfigureAndroid", "LandscapeLeft", "ScriptingImplementation.IL2CPP",
+     "AndroidArchitecture.ARM64", "activeInputHandler.intValue = 2",
+     "ApplyModifiedProperties"),
+    "Android build and input configuration")
 
 if errors:
     print("MRK Racing structural validation FAILED:")
