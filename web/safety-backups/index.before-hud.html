@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#090f17">
+  <title>MRK Racing — Web Demo</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <div id="game">
+    <div id="loading"><div class="loader"></div><strong>MRK RACING</strong><span>PIST HAZIRLANIYOR</span></div>
+    <div id="hud">
+      <div class="hud-card speed"><small>HIZ</small><strong id="speed">000</strong><span>KM/H</span></div>
+      <div class="hud-card race"><strong id="lap">TUR 1 / 3</strong><span id="timer">00:00.00</span></div>
+      <div class="brand">MRK <b>RACING</b></div>
+      <button id="camera" class="top-btn" aria-label="Kamerayı sıfırla">CAM</button>
+      <button id="pause" class="top-btn" aria-label="Duraklat">Ⅱ</button>
+      <div id="message">START LINE</div>
+    </div>
+    <div id="controls">
+      <div class="steering">
+        <button data-control="left" class="control-btn">◀</button>
+        <button data-control="right" class="control-btn">▶</button>
+      </div>
+      <div class="pedals">
+        <button data-control="brake" class="control-btn brake">FREN</button>
+        <button data-control="gas" class="control-btn gas">GAZ</button>
+      </div>
+    </div>
+    <div id="pause-screen" class="hidden">
+      <section class="menu-card">
+        <p class="eyebrow">MRK MOTORSPORT</p>
+        <h1>PAUSED</h1>
+        <button id="resume">DEVAM ET</button>
+        <button id="restart" class="secondary">YENİDEN BAŞLAT</button>
+      </section>
+    </div>
+    <div id="rotate">Daha iyi görüntü için telefonu yatay çevir</div>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
