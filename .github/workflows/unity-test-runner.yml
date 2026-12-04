@@ -33,13 +33,14 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         run: |
-          if [ -n "$UNITY_LICENSE" ] && [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; then
+          if [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && { [ -n "$UNITY_LICENSE" ] || [ -n "$UNITY_SERIAL" ]; }; then
             echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "Unity license secrets are configured."
+            echo "Unity activation credentials are configured."
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Unity tests require UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD repository secrets. The test runner will be skipped safely."
+            echo "::notice::Configure UNITY_EMAIL and UNITY_PASSWORD plus either UNITY_LICENSE (license file) or UNITY_SERIAL (professional serial) in repository Actions secrets. Unity tests will be skipped."
           fi
 
       - name: Activate Unity
@@ -49,6 +50,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
           unityVersion: 6000.0.68f1
 
@@ -60,6 +62,7 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
           projectPath: .
           unityVersion: auto
