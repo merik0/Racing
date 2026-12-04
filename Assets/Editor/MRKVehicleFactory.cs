@@ -22,6 +22,7 @@ public static class MRKVehicleFactory
         chassis.size = new Vector3(1.85f, 0.55f, 4.1f);
         VehicleController controller = root.AddComponent<VehicleController>();
         DriveInputAggregator input = root.AddComponent<DriveInputAggregator>();
+        root.AddComponent<VehicleRecovery>();
         input.vehicle = controller;
 
         Material bodyMaterial = CreateMaterial("MRK Car Paint", new Color(0.72f, 0.035f, 0.025f));
