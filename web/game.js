@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb8ce);
@@ -21,6 +22,15 @@ sun.position.set(-85,125,65); sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
 sun.shadow.camera.left=-145;sun.shadow.camera.right=145;sun.shadow.camera.top=145;sun.shadow.camera.bottom=-145;
 scene.add(sun);
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+new RGBELoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr', hdr => {
+  const env = pmrem.fromEquirectangular(hdr).texture;
+  scene.environment = env;
+  scene.environmentIntensity = 0.85;
+  hdr.dispose();
+  pmrem.dispose();
+}, undefined, () => pmrem.dispose());
 
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
 const grass=mat(0x3e6536), asphalt=mat(0x252a30), curbRed=mat(0xd83a32), curbWhite=mat(0xe2e4e4), rail=mat(0x9da9b3,.55);
@@ -40,8 +50,12 @@ const asphaltBase=texLoader.load('https://raw.githubusercontent.com/pocketagent9
 asphaltBase.colorSpace=THREE.SRGBColorSpace;asphaltBase.wrapS=THREE.RepeatWrapping;asphaltBase.wrapT=THREE.RepeatWrapping;asphaltBase.repeat.set(1,1);
 const asphaltNormal=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_Normal.png');asphaltNormal.wrapS=THREE.RepeatWrapping;asphaltNormal.wrapT=THREE.RepeatWrapping;
 const asphaltRough=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_Roughness.png');asphaltRough.wrapS=THREE.RepeatWrapping;asphaltRough.wrapT=THREE.RepeatWrapping;
-asphaltBase.repeat.set(1,1);asphaltNormal.repeat.set(1,1);asphaltRough.repeat.set(1,1);
-asphalt.map=asphaltBase;asphalt.normalMap=asphaltNormal;asphalt.roughnessMap=asphaltRough;asphalt.normalScale.set(.65,.65);asphalt.needsUpdate=true;roadMesh.material=asphalt;
+const asphaltAO=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_AO.png');
+asphaltAO.wrapS=THREE.RepeatWrapping;asphaltAO.wrapT=THREE.RepeatWrapping;
+asphaltAO.repeat.set(1,1);asphaltBase.repeat.set(1,1);asphaltNormal.repeat.set(1,1);asphaltRough.repeat.set(1,1);
+roadMesh.geometry.setAttribute('uv2', roadMesh.geometry.getAttribute('uv'));
+asphalt.map=asphaltBase;asphalt.normalMap=asphaltNormal;asphalt.roughnessMap=asphaltRough;asphalt.aoMap=asphaltAO;
+asphalt.normalScale.set(.5,.5);asphalt.aoMapIntensity=.55;asphalt.needsUpdate=true;roadMesh.material=asphalt;
 // Repeated red/white kerbs and dashed lane markers.
 for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2;const p=ovalPoint(a,0);const next=ovalPoint(a+.006,0);const tangent=next.clone().sub(p).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.16),mat(0xd7d7c8));dash.position.copy(p);dash.position.y=.045;dash.rotation.y=-Math.atan2(tangent.z,tangent.x);scene.add(dash)}
 // Guardrails around the outside, with regularly spaced supports.
@@ -66,7 +80,7 @@ function fallbackCar(){
 }
 fallbackCar();
 const loader=new GLTFLoader();
-const modelUrl='https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/cars/car_concept.glb';
+const modelUrl='https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb';
 loader.load(modelUrl,gltf=>{
  const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());
  model.scale.setScalar(3.1/Math.max(size.x,size.z));model.updateMatrixWorld(true);
@@ -76,8 +90,8 @@ loader.load(modelUrl,gltf=>{
  carRoot.clear();carRoot.add(model);carModel=model;
 },undefined,()=>{document.querySelector('#message').textContent='MRK RACING';});
 
-let speed=0,yaw=Math.PI/2,steer=0,elapsed=0,last=performance.now(),running=true,orbit=0,pitch=0.24,camDistance=10;
-let lap=1,lastAngle=0,started=false;
+let speed=0,yaw=0,elapsed=0,last=performance.now(),running=true,orbit=0,pitch=0.24,camDistance=10;
+let lap=1,lastAngle=0,lapProgress=0;
 const keys={left:false,right:false,gas:false,brake:false};
 const setControl=(name,value)=>{if(name in keys)keys[name]=value};
 document.querySelectorAll('[data-control]').forEach(b=>{const n=b.dataset.control;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('active');setControl(n,true)});const off=()=>{b.classList.remove('active');setControl(n,false)};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
@@ -85,13 +99,37 @@ addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.lef
 addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=false;if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=false;if(e.code==='ArrowUp'||e.code==='KeyW')keys.gas=false;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')keys.brake=false});
 document.querySelector('#pause').onclick=()=>{running=false;document.querySelector('#pause-screen').classList.remove('hidden')};
 document.querySelector('#resume').onclick=()=>{running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden')};
-document.querySelector('#restart').onclick=()=>{speed=0;lap=1;elapsed=0;yaw=Math.PI/2;carRoot.position.set(RX,0,0);yaw=0;running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden');document.querySelector('#message').textContent='START LINE'};
+document.querySelector('#restart').onclick=()=>{speed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;carRoot.position.set(RX,0,0);running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden');document.querySelector('#message').textContent='START LINE'};
 document.querySelector('#camera').onclick=()=>{orbit=0;pitch=.24;camDistance=10};
-carRoot.position.set(RX,0,0);yaw=0;
+carRoot.position.set(RX,0,0);
 let drag=null;
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientY>innerHeight*.35)drag={x:e.clientX,y:e.clientY,id:e.pointerId}});
-renderer.domElement.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){orbit-=(e.clientX-drag.x)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.002,-.05,.65);drag.x=e.clientX;drag.y=e.clientY}});
-renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
+const activePointers=new Map();
+let pinchDistance=0;
+renderer.domElement.addEventListener('pointerdown',e=>{
+ if(e.clientY>innerHeight*.35){
+  activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(activePointers.size===1)drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+  if(activePointers.size===2){const p=[...activePointers.values()];pinchDistance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);drag=null;}
+ }
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(!activePointers.has(e.pointerId))return;
+ const previous=activePointers.get(e.pointerId);
+ activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(activePointers.size>=2){
+  const p=[...activePointers.values()];
+  const nextDistance=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+  if(pinchDistance>0)camDistance=THREE.MathUtils.clamp(camDistance-(nextDistance-pinchDistance)*.018,6,17);
+  pinchDistance=nextDistance;
+ }else if(drag&&drag.id===e.pointerId){
+  orbit-=(e.clientX-drag.x)*.006;
+  pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.002,-.05,.65);
+  drag.x=e.clientX;drag.y=e.clientY;
+ }
+});
+const releasePointer=e=>{activePointers.delete(e.pointerId);if(drag&&drag.id===e.pointerId)drag=null;if(activePointers.size<2)pinchDistance=0;};
+renderer.domElement.addEventListener('pointerup',releasePointer);
+renderer.domElement.addEventListener('pointercancel',releasePointer);
 renderer.domElement.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.clamp(camDistance+e.deltaY*.008,6,17)},{passive:true});
 
 function formatTime(t){const m=Math.floor(t/60),s=(t%60).toFixed(2).padStart(5,'0');return String(m).padStart(2,'0')+':'+s}
@@ -99,7 +137,7 @@ function update(dt){
  if(keys.gas)speed+=22*dt;else speed-=5.5*dt;
  if(keys.brake)speed-=34*dt;
  speed=THREE.MathUtils.clamp(speed,-4,58);
- const steerInput=(keys.left?1:0)-(keys.right?1:0);
+ const steerInput=(keys.right?1:0)-(keys.left?1:0);
  const grip=THREE.MathUtils.clamp(Math.abs(speed)/12,.22,1);
  yaw+=steerInput*dt*(.35+Math.abs(speed)*.025)*grip*(speed>=0?1:-1);
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
@@ -107,13 +145,19 @@ function update(dt){
  carRoot.rotation.y=yaw;
  const rx=carRoot.position.x,rz=carRoot.position.z;
  const approx=Math.atan2(rz/RZ,rx/RX);
- if(started&&lastAngle>Math.PI*1.72&&approx<Math.PI*.28&&speed>5){lap=Math.min(3,lap+1);document.querySelector('#message').textContent=lap===3?'SON TUR':'TUR '+lap}
- if(Math.abs(approx)<.12&&speed>5)started=true;
+ let angleDelta=approx-lastAngle;
+ if(angleDelta>Math.PI)angleDelta-=Math.PI*2;
+ if(angleDelta<-Math.PI)angleDelta+=Math.PI*2;
+ if(Math.abs(speed)>1)lapProgress+=angleDelta;
  lastAngle=approx;
- // Keep the car near the circuit centerline; runoff slows it down.
+ const completedLaps=Math.floor(Math.max(0,lapProgress)/(Math.PI*2));
+ lap=Math.min(3,completedLaps+1);
+ if(completedLaps>=3){speed=0;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI'}
+ else if(completedLaps>0){document.querySelector('#message').textContent='TUR '+lap}
+ // Measure distance from the oval centerline and slow the car on the runoff.
  const normalized=Math.sqrt((rx/RX)**2+(rz/RZ)**2);
- if(normalized>1.22){speed*=Math.pow(.12,dt);document.querySelector('#message').textContent='PIST SINIRI'}
- else if(normalized<.82){speed*=Math.pow(.55,dt)}
+ const distanceFromCenter=Math.abs(normalized-1)*((RX+RZ)*.5);
+ if(distanceFromCenter>ROAD*.58){speed*=Math.pow(.12,dt);document.querySelector('#message').textContent='PIST SINIRI'}
  carRoot.position.y=.04;
 }
 function animate(now){
