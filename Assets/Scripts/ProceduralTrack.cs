@@ -52,6 +52,7 @@ public class ProceduralTrack : MonoBehaviour
         CreateRoad(root.transform);
         CreateBarriers(root.transform);
         CreateEdgeLines(root.transform);
+        CreateRaceGates(root.transform);
     }
 
     private void CreateGround(Transform parent)
@@ -165,6 +166,57 @@ public class ProceduralTrack : MonoBehaviour
             Vector3 side = new Vector3(tangent.z, 0f, -tangent.x).normalized;
             line.SetPosition(i, center + side * sideSign * (roadWidth * 0.5f - 0.22f) + Vector3.up * 0.09f);
         }
+    }
+
+    private void CreateRaceGates(Transform parent)
+    {
+        CreateGate(parent, 0f, -1, true, "Start / Finish");
+        CreateGate(parent, Mathf.PI * 0.5f, 0, false, "Checkpoint 1");
+        CreateGate(parent, Mathf.PI, 1, false, "Checkpoint 2");
+        CreateGate(parent, Mathf.PI * 1.5f, 2, false, "Checkpoint 3");
+    }
+
+    private void CreateGate(Transform parent, float angle, int checkpointIndex, bool finishLine, string gateName)
+    {
+        Vector3 center = CenterAt(angle);
+        Vector3 tangent = TangentAt(angle).normalized;
+        float yaw = Mathf.Atan2(tangent.x, tangent.z) * Mathf.Rad2Deg;
+
+        GameObject gate = new GameObject(gateName);
+        gate.transform.SetParent(parent, false);
+        gate.transform.position = center;
+        gate.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+
+        BoxCollider trigger = gate.AddComponent<BoxCollider>();
+        trigger.isTrigger = true;
+        trigger.size = new Vector3(roadWidth, 4f, 5f);
+        RaceCheckpoint checkpoint = gate.AddComponent<RaceCheckpoint>();
+        checkpoint.checkpointIndex = checkpointIndex;
+        checkpoint.finishLine = finishLine;
+
+        CreateGatePart(gate.transform, "Left Gate Post",
+            new Vector3(-roadWidth * 0.5f - 0.45f, 2.4f, 0f),
+            new Vector3(0.65f, 4.8f, 0.65f), finishLine);
+        CreateGatePart(gate.transform, "Right Gate Post",
+            new Vector3(roadWidth * 0.5f + 0.45f, 2.4f, 0f),
+            new Vector3(0.65f, 4.8f, 0.65f), finishLine);
+        CreateGatePart(gate.transform, "Overhead Beam",
+            new Vector3(0f, 4.65f, 0f),
+            new Vector3(roadWidth + 1.55f, 0.5f, 0.7f), finishLine);
+    }
+
+    private void CreateGatePart(Transform parent, string partName, Vector3 localPosition,
+        Vector3 scale, bool finishLine)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = partName;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = scale;
+        Collider solid = part.GetComponent<Collider>();
+        if (solid) Destroy(solid);
+        part.GetComponent<Renderer>().sharedMaterial =
+            finishLine ? markingMaterial : barrierLightMaterial;
     }
 
     private Vector3 CenterAt(float angle)
