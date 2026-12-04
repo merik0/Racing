@@ -7,6 +7,7 @@ using UnityEngine.UI;
 [DisallowMultipleComponent]
 public class RaceUIBootstrap : MonoBehaviour
 {
+    private Transform canvasRoot;
     private TMP_Text speedText;
     private TMP_Text lapText;
     private TMP_Text timerText;
@@ -60,6 +61,7 @@ public class RaceUIBootstrap : MonoBehaviour
     {
         GameObject canvasObject = new GameObject("MRK Race HUD", typeof(RectTransform), typeof(Canvas),
             typeof(CanvasScaler), typeof(GraphicRaycaster));
+        canvasRoot = canvasObject.transform;
         Canvas canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 20;
@@ -99,7 +101,7 @@ public class RaceUIBootstrap : MonoBehaviour
         float fontSize, TextAlignmentOptions alignment)
     {
         GameObject textObject = new GameObject(objectName, typeof(RectTransform), typeof(TextMeshProUGUI));
-        textObject.transform.SetParent(transform, false);
+        textObject.transform.SetParent(canvasRoot, false);
         RectTransform rect = textObject.GetComponent<RectTransform>();
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
@@ -118,7 +120,7 @@ public class RaceUIBootstrap : MonoBehaviour
         Vector2 anchorMin, Vector2 anchorMax)
     {
         GameObject buttonObject = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button), typeof(HoldDriveInput));
-        buttonObject.transform.SetParent(transform, false);
+        buttonObject.transform.SetParent(canvasRoot, false);
         RectTransform rect = buttonObject.GetComponent<RectTransform>();
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
