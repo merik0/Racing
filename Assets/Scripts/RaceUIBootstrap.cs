@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 /// <summary>Builds the mobile race HUD and hold controls at runtime.</summary>
 [DisallowMultipleComponent]
@@ -14,6 +15,8 @@ public class RaceUIBootstrap : MonoBehaviour
     private VehicleController vehicle;
     private RaceProgress progress;
     private float nextRefresh;
+    private GameObject pausePanel;
+    private bool isPaused;
 
     private void Start()
     {
@@ -21,6 +24,7 @@ public class RaceUIBootstrap : MonoBehaviour
         CreateCanvas();
         CreateHudLabels();
         CreateDriveButtons();
+        CreatePauseMenu();
     }
 
     private void Update()
@@ -75,6 +79,7 @@ public class RaceUIBootstrap : MonoBehaviour
         CreatePanel("Speed Panel", new Vector2(0.025f, 0.76f), new Vector2(0.195f, 0.96f));
         CreatePanel("Race Info Panel", new Vector2(0.39f, 0.81f), new Vector2(0.61f, 0.98f));
         CreatePanel("Status Panel", new Vector2(0.35f, 0.69f), new Vector2(0.65f, 0.78f));
+        CreateMenuButton("PAUSE", new Vector2(0.91f, 0.88f), new Vector2(0.975f, 0.97f), TogglePause);
 
         speedText = CreateText("Speed", new Vector2(0.04f, 0.78f), new Vector2(0.18f, 0.94f),
             62f, TextAnchor.MiddleCenter);
@@ -98,6 +103,85 @@ public class RaceUIBootstrap : MonoBehaviour
             new Vector2(0.72f, 0.05f), new Vector2(0.835f, 0.24f));
         CreateHoldButton("GAS", HoldDriveInput.InputType.Throttle,
             new Vector2(0.85f, 0.05f), new Vector2(0.965f, 0.29f));
+    }
+
+    private void CreatePauseMenu()
+    {
+        pausePanel = new GameObject("Pause Menu", typeof(RectTransform), typeof(Image));
+        pausePanel.transform.SetParent(canvasRoot, false);
+        RectTransform panelRect = pausePanel.GetComponent<RectTransform>();
+        panelRect.anchorMin = new Vector2(0.34f, 0.25f);
+        panelRect.anchorMax = new Vector2(0.66f, 0.75f);
+        panelRect.offsetMin = Vector2.zero;
+        panelRect.offsetMax = Vector2.zero;
+        pausePanel.GetComponent<Image>().color = new Color(0.015f, 0.025f, 0.04f, 0.96f);
+
+        Text title = CreateText("Pause Title", new Vector2(0.39f, 0.62f), new Vector2(0.61f, 0.72f),
+            42f, TextAnchor.MiddleCenter);
+        title.text = "PAUSED";
+
+        CreateMenuButton("RESUME", new Vector2(0.40f, 0.48f), new Vector2(0.60f, 0.59f), TogglePause);
+        CreateMenuButton("RESTART", new Vector2(0.40f, 0.33f), new Vector2(0.60f, 0.44f), RestartRace);
+        pausePanel.SetActive(false);
+    }
+
+    private void CreateMenuButton(string label, Vector2 anchorMin, Vector2 anchorMax, UnityEngine.Events.UnityAction action)
+    {
+        GameObject buttonObject = new GameObject(label + " Button", typeof(RectTransform), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(canvasRoot, false);
+        RectTransform rect = buttonObject.GetComponent<RectTransform>();
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        Image image = buttonObject.GetComponent<Image>();
+        image.color = new Color(0.12f, 0.20f, 0.29f, 0.96f);
+        Button button = buttonObject.GetComponent<Button>();
+        button.targetGraphic = image;
+        button.onClick.AddListener(action);
+        button.transition = Selectable.Transition.ColorTint;
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(0.8f, 0.9f, 1f, 1f);
+        colors.pressedColor = new Color(0.35f, 0.72f, 1f, 1f);
+        button.colors = colors;
+
+        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text), typeof(Outline));
+        labelObject.transform.SetParent(buttonObject.transform, false);
+        RectTransform labelRect = labelObject.GetComponent<RectTransform>();
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = Vector2.zero;
+        labelRect.offsetMax = Vector2.zero;
+        Text text = labelObject.GetComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.text = label;
+        text.fontSize = 27;
+        text.fontStyle = FontStyle.Bold;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = Color.white;
+        text.GetComponent<Outline>().effectColor = Color.black;
+    }
+
+    private void TogglePause()
+    {
+        isPaused = !isPaused;
+        Time.timeScale = isPaused ? 0f : 1f;
+        if (pausePanel)
+            pausePanel.SetActive(isPaused);
+    }
+
+    private void RestartRace()
+    {
+        Time.timeScale = 1f;
+        isPaused = false;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    private void OnDestroy()
+    {
+        Time.timeScale = 1f;
     }
 
     private void CreatePanel(string objectName, Vector2 anchorMin, Vector2 anchorMax)
