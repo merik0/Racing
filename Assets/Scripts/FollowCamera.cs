@@ -48,11 +48,20 @@ public class FollowCamera : MonoBehaviour
             orbitFingerId = -1;
             Touch a = Input.GetTouch(0);
             Touch b = Input.GetTouch(1);
-            Vector2 aPrevious = a.position - a.deltaPosition;
-            Vector2 bPrevious = b.position - b.deltaPosition;
-            float oldGap = Vector2.Distance(aPrevious, bPrevious);
-            float newGap = Vector2.Distance(a.position, b.position);
-            distance = Mathf.Clamp(distance - (newGap - oldGap) * 0.01f, minDistance, maxDistance);
+
+            // Pinch zoom must not react to touches on the mobile control UI.
+            bool firstOverUI = EventSystem.current != null &&
+                               EventSystem.current.IsPointerOverGameObject(a.fingerId);
+            bool secondOverUI = EventSystem.current != null &&
+                                EventSystem.current.IsPointerOverGameObject(b.fingerId);
+            if (!firstOverUI && !secondOverUI)
+            {
+                Vector2 aPrevious = a.position - a.deltaPosition;
+                Vector2 bPrevious = b.position - b.deltaPosition;
+                float oldGap = Vector2.Distance(aPrevious, bPrevious);
+                float newGap = Vector2.Distance(a.position, b.position);
+                distance = Mathf.Clamp(distance - (newGap - oldGap) * 0.01f, minDistance, maxDistance);
+            }
         }
         else
         {
