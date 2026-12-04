@@ -29,7 +29,22 @@ public class VehicleEngineAudio : MonoBehaviour
 
     private void Update()
     {
-        if (!engineSource || !vehicle)
+        if (!engineSource)
+            return;
+
+        // Pausing the race should also pause the synthesized engine loop.
+        // Use unscaled playback state so the sound resumes cleanly afterwards.
+        if (Time.timeScale <= 0f)
+        {
+            if (engineSource.isPlaying)
+                engineSource.Pause();
+            return;
+        }
+
+        if (!engineSource.isPlaying)
+            engineSource.UnPause();
+
+        if (!vehicle)
             return;
 
         float speed = Mathf.Clamp01(vehicle.SpeedKph / Mathf.Max(1f, vehicle.maxSpeedKph));
