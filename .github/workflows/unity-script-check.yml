@@ -17,8 +17,9 @@ permissions:
 jobs:
   validate:
     name: Import project and compile C# scripts
-    if: ${{ secrets.UNITY_LICENSE != '' }}
     runs-on: ubuntu-latest
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,6 +27,7 @@ jobs:
           lfs: true
 
       - name: Validate with Unity 6
+        if: env.UNITY_LICENSE != ''
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -35,12 +37,8 @@ jobs:
           buildMethod: MRKProjectValidation.ValidateScripts
           manualExit: true
 
-  license-setup-required:
-    name: Unity license setup required
-    if: ${{ secrets.UNITY_LICENSE == '' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Explain required setup
+      - name: Explain license setup
+        if: env.UNITY_LICENSE == ''
         run: |
           echo "Unity validation was not started because the repository secret UNITY_LICENSE is missing."
           echo "Add a Unity Personal license activation file as the UNITY_LICENSE repository secret, then run this workflow again."
