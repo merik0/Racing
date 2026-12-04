@@ -95,6 +95,7 @@ public static class MRKVehicleFactory
         part.transform.localPosition = position;
         part.transform.localScale = scale;
         part.GetComponent<Renderer>().sharedMaterial = material;
+        Object.DestroyImmediate(part.GetComponent<Collider>());
         return part;
     }
 
