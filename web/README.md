@@ -38,3 +38,11 @@ This is the browser prototype only. It is not the Unity project and does not pro
 
 ## Current status
 This is a separate browser prototype, not a Unity build or Android APK. GitHub Actions checks JavaScript syntax and required asset references. Real rendering, controls, performance and model orientation still require testing in a browser on the target phone.
+
+
+## 3D asset credits
+
+- Environment models (`decoration-forest.glb`, `decoration-tents.glb`): [Kenney Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing), CC0 1.0.
+- Player car: [Spectral GT RS](https://github.com/JaronKBragg7337/spectral-gt-rs), CC0 1.0.
+- Track surface PBR textures: [Realistic Racing Mega Pack](https://github.com/pocketagent98-ai/realistic-racing-pack), Poly Haven source assets, CC0 1.0.
+- Lighting HDRI: Poly Haven, CC0.
