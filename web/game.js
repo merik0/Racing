@@ -1,0 +1,126 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bb8ce);
+scene.fog = new THREE.Fog(0x9bb8ce, 115, 360);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 650);
+const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.querySelector('#game').prepend(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdceeff,0x41503a,2.0));
+const sun = new THREE.DirectionalLight(0xffedcf,3.0);
+sun.position.set(-85,125,65); sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-145;sun.shadow.camera.right=145;sun.shadow.camera.top=145;sun.shadow.camera.bottom=-145;
+scene.add(sun);
+
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const grass=mat(0x3e6536), asphalt=mat(0x252a30), curbRed=mat(0xd83a32), curbWhite=mat(0xe2e4e4), rail=mat(0x9da9b3,.55);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
+
+const RX=82,RZ=53,ROAD=15,SEG=220;
+function ovalPoint(a,offset=0){const x=RX*Math.cos(a),z=RZ*Math.sin(a);const n=new THREE.Vector3(Math.cos(a)/RX,0,Math.sin(a)/RZ).normalize();return new THREE.Vector3(x,0,z).addScaledVector(n,offset)}
+function makeRing(innerX,innerZ,outerX,outerZ,y,material){
+ const verts=[],indices=[];for(let i=0;i<=SEG;i++){const a=i/SEG*Math.PI*2;verts.push(Math.cos(a)*innerX,y,Math.sin(a)*innerZ,Math.cos(a)*outerX,y,Math.sin(a)*outerZ);if(i<SEG){let k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m;
+}
+makeRing(RX-ROAD/2,RZ-ROAD/2,RX+ROAD/2,RZ+ROAD/2,0,asphalt);
+makeRing(RX-ROAD/2+0.35,RZ-ROAD/2+0.35,RX-ROAD/2+0.62,RZ-ROAD/2+0.62,.035,curbWhite);
+makeRing(RX+ROAD/2-0.62,RZ+ROAD/2-0.62,RX+ROAD/2-0.35,RZ+ROAD/2-0.35,.035,curbRed);
+// Repeated red/white kerbs and dashed lane markers.
+for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2;const p=ovalPoint(a,0);const next=ovalPoint(a+.006,0);const tangent=next.clone().sub(p).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.16),mat(0xd7d7c8));dash.position.copy(p);dash.y=.045;dash.rotation.y=-Math.atan2(tangent.z,tangent.x);scene.add(dash)}
+// Guardrails around the outside, with regularly spaced supports.
+for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,p=ovalPoint(a,ROAD/2+3.1);const q=ovalPoint(a+.025,ROAD/2+3.1);const d=q.distanceTo(p);const post=new THREE.Mesh(new THREE.BoxGeometry(.28,1.35,.28),rail);post.position.copy(p);post.y=.7;post.castShadow=true;scene.add(post);if(i%2===0){const beam=new THREE.Mesh(new THREE.BoxGeometry(d*1.25,.28,.2),rail);beam.position.copy(p).add(new THREE.Vector3(0,1.1,0));beam.rotation.y=-Math.atan2(q.z-p.z,q.x-p.x);scene.add(beam)}}
+// Low-poly trees and distant hills.
+const trunkMat=mat(0x60432b),leafMat=mat(0x234b2d);
+for(let i=0;i<46;i++){const a=i/46*Math.PI*2+.07;const p=ovalPoint(a,ROAD/2+13+(i%3)*2);const h=3.2+(i%4)*.35;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,h*.55,7),trunkMat);trunk.position.set(p.x,h*.28,p.z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8+(i%3)*.22,1),leafMat);crown.position.set(p.x,h*.8,p.z);crown.scale.y=1.2;crown.castShadow=true;scene.add(crown)}
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const p=ovalPoint(a,ROAD/2+9);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,7,8),rail);pole.position.set(p.x,3.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.3,.1,.12),rail);arm.position.set(p.x,6.9,p.z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.6,.15,.5),mat(0xffe2a0,.35));lamp.position.set(p.x,6.8,p.z);scene.add(lamp)}
+// Start gantry.
+const gateMat=mat(0xe5e8ea,.45),red=mat(0xd92f2b,.45);
+for(const x of [-9,9]){const post=new THREE.Mesh(new THREE.BoxGeometry(.65,5,.65),gateMat);post.position.set(RX+x,2.5,0);post.castShadow=true;scene.add(post)}
+const beam=new THREE.Mesh(new THREE.BoxGeometry(19,.65,.8),red);beam.position.set(RX,5,0);scene.add(beam);
+const sign=new THREE.Mesh(new THREE.BoxGeometry(7,1.1,.2),mat(0x111923));sign.position.set(RX,5.8,0);scene.add(sign);
+
+const carRoot=new THREE.Group();scene.add(carRoot);
+let carModel=null;
+function fallbackCar(){
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,4.15),mat(0xc92327,.32));body.position.y=.75;body.castShadow=true;carRoot.add(body);
+ const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.52,.72,1.95),mat(0x172d40,.22));cabin.position.set(0,1.36,-.25);cabin.castShadow=true;carRoot.add(cabin);
+ const wheelMat=mat(0x111318,.85),rimMat=mat(0xb8c2ca,.35);
+ for(const x of [-1.05,1.05])for(const z of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.28,16),wheelMat);w.rotation.z=Math.PI/2;w.position.set(x,.48,z);carRoot.add(w);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.21,.21,.3,12),rimMat);rim.rotation.z=Math.PI/2;rim.position.copy(w.position);carRoot.add(rim)}
+}
+fallbackCar();
+const loader=new GLTFLoader();
+const modelUrl='https://raw.githubusercontent.com/Arslan12216775/kenney_car-kit/master/Models/GLB%20format/race.glb';
+loader.load(modelUrl,gltf=>{
+ const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());
+ model.position.sub(center);model.scale.setScalar(2.35/Math.max(size.x,size.z));model.position.y=-box.min.y*model.scale.y;
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ carRoot.clear();carRoot.add(model);carModel=model;
+},undefined,()=>{document.querySelector('#message').textContent='MRK RACING';});
+
+let speed=0,yaw=Math.PI/2,steer=0,elapsed=0,last=performance.now(),running=true,orbit=0,pitch=0.24,camDistance=10;
+let lap=1,lastAngle=0,started=false;
+const keys={left:false,right:false,gas:false,brake:false};
+const setControl=(name,value)=>{if(name in keys)keys[name]=value};
+document.querySelectorAll('[data-control]').forEach(b=>{const n=b.dataset.control;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('active');setControl(n,true)});const off=()=>{b.classList.remove('active');setControl(n,false)};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
+addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=true;if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=true;if(e.code==='ArrowUp'||e.code==='KeyW')keys.gas=true;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')keys.brake=true});
+addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=false;if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=false;if(e.code==='ArrowUp'||e.code==='KeyW')keys.gas=false;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')keys.brake=false});
+document.querySelector('#pause').onclick=()=>{running=false;document.querySelector('#pause-screen').classList.remove('hidden')};
+document.querySelector('#resume').onclick=()=>{running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden')};
+document.querySelector('#restart').onclick=()=>{speed=0;lap=1;elapsed=0;yaw=Math.PI/2;carRoot.position.set(RX,0,0);running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden');document.querySelector('#message').textContent='START LINE'};
+document.querySelector('#camera').onclick=()=>{orbit=0;pitch=.24;camDistance=10};
+carRoot.position.set(RX,0,0);
+let drag=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientY>innerHeight*.35)drag={x:e.clientX,y:e.clientY,id:e.pointerId}});
+renderer.domElement.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){orbit-=(e.clientX-drag.x)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.002,-.05,.65);drag.x=e.clientX;drag.y=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>drag=null);renderer.domElement.addEventListener('pointercancel',()=>drag=null);
+renderer.domElement.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.clamp(camDistance+e.deltaY*.008,6,17)},{passive:true});
+
+function formatTime(t){const m=Math.floor(t/60),s=(t%60).toFixed(2).padStart(5,'0');return String(m).padStart(2,'0')+':'+s}
+function update(dt){
+ if(keys.gas)speed+=22*dt;else speed-=5.5*dt;
+ if(keys.brake)speed-=34*dt;
+ speed=THREE.MathUtils.clamp(speed,-4,58);
+ const steerInput=(keys.left?1:0)-(keys.right?1:0);
+ const grip=THREE.MathUtils.clamp(Math.abs(speed)/12,.22,1);
+ yaw+=steerInput*dt*(.35+Math.abs(speed)*.025)*grip*(speed>=0?1:-1);
+ const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ carRoot.position.addScaledVector(forward,speed*dt);
+ carRoot.rotation.y=yaw;
+ const rx=carRoot.position.x,rz=carRoot.position.z;
+ const approx=Math.atan2(rz/RZ,rx/RX);
+ if(started&&lastAngle>Math.PI*1.72&&approx<Math.PI*.28&&speed>5){lap=Math.min(3,lap+1);document.querySelector('#message').textContent=lap===3?'SON TUR':'TUR '+lap}
+ if(Math.abs(approx)<.12&&speed>5)started=true;
+ lastAngle=approx;
+ // Keep the car near the circuit centerline; runoff slows it down.
+ const normalized=Math.sqrt((rx/RX)**2+(rz/RZ)**2);
+ if(normalized>1.22){speed*=Math.pow(.12,dt);document.querySelector('#message').textContent='PIST SINIRI'}
+ else if(normalized<.82){speed*=Math.pow(.55,dt)}
+ carRoot.position.y=.04;
+}
+function animate(now){
+ requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
+ if(running){update(dt);elapsed+=dt}
+ const speedKmh=Math.round(Math.abs(speed)*3.6);
+ document.querySelector('#speed').textContent=String(speedKmh).padStart(3,'0');
+ document.querySelector('#lap').textContent='TUR '+lap+' / 3';
+ document.querySelector('#timer').textContent=formatTime(elapsed);
+ const target=carRoot.position.clone().add(new THREE.Vector3(0,1.15,0));
+ const behind=new THREE.Vector3(-Math.sin(yaw+orbit),0,-Math.cos(yaw+orbit));
+ const camPos=target.clone().addScaledVector(behind,camDistance);
+ camPos.y+=3.2+pitch*7;
+ camera.position.lerp(camPos,1-Math.exp(-5*dt));camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
+document.querySelector('#loading').style.opacity='0';setTimeout(()=>document.querySelector('#loading')?.remove(),450);
