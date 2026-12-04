@@ -35,6 +35,9 @@ public class VehicleController : MonoBehaviour
         inputAggregator = GetComponent<DriveInputAggregator>();
         body.mass = Mathf.Max(body.mass, 1100f);
         body.centerOfMass = centerOfMass;
+        body.drag = Mathf.Max(body.drag, 0.02f);
+        body.angularDrag = Mathf.Max(body.angularDrag, 0.5f);
+        body.maxAngularVelocity = 7f;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
 
@@ -115,9 +118,18 @@ public class VehicleController : MonoBehaviour
             return 0f;
 
         float vehicleSpeed = Mathf.Abs(transform.InverseTransformDirection(body.velocity).z);
+
+        // Do not cut torque during launch: at very low vehicle speed even
+        // normal wheel rotation creates an exaggerated slip ratio.
+        if (vehicleSpeed < 4f)
+            return 1f;
+
         float wheelSurfaceSpeed = Mathf.Abs(wheel.rpm) * (2f * Mathf.PI * wheel.radius / 60f);
-        float slipRatio = Mathf.Max(0f, wheelSurfaceSpeed - vehicleSpeed) / Mathf.Max(vehicleSpeed, 3f);
-        return Mathf.Clamp01(1f - slipRatio * tractionControl);
+        float slipRatio = Mathf.Max(0f, wheelSurfaceSpeed - vehicleSpeed) / Mathf.Max(vehicleSpeed, 4f);
+
+        // Keep a small torque floor so traction control reduces wheelspin
+        // without creating a feedback loop that prevents acceleration.
+        return Mathf.Clamp(1f - slipRatio * tractionControl, 0.35f, 1f);
     }
 
     private bool HasAllWheelColliders()
