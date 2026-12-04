@@ -29,12 +29,19 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),grass);ground.rotat
 const RX=82,RZ=53,ROAD=15,SEG=220;
 function ovalPoint(a,offset=0){const x=RX*Math.cos(a),z=RZ*Math.sin(a);const n=new THREE.Vector3(Math.cos(a)/RX,0,Math.sin(a)/RZ).normalize();return new THREE.Vector3(x,0,z).addScaledVector(n,offset)}
 function makeRing(innerX,innerZ,outerX,outerZ,y,material){
- const verts=[],indices=[];for(let i=0;i<=SEG;i++){const a=i/SEG*Math.PI*2;verts.push(Math.cos(a)*innerX,y,Math.sin(a)*innerZ,Math.cos(a)*outerX,y,Math.sin(a)*outerZ);if(i<SEG){let k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m;
+ const verts=[],uvs=[],indices=[];for(let i=0;i<=SEG;i++){const a=i/SEG*Math.PI*2;verts.push(Math.cos(a)*innerX,y,Math.sin(a)*innerZ,Math.cos(a)*outerX,y,Math.sin(a)*outerZ);uvs.push(i/SEG*18,0,i/SEG*18,1);if(i<SEG){let k=i*2;indices.push(k,k+1,k+2,k+1,k+3,k+2)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m;
 }
-makeRing(RX-ROAD/2,RZ-ROAD/2,RX+ROAD/2,RZ+ROAD/2,0,asphalt);
+const roadMesh=makeRing(RX-ROAD/2,RZ-ROAD/2,RX+ROAD/2,RZ+ROAD/2,0,asphalt);
 makeRing(RX-ROAD/2+0.35,RZ-ROAD/2+0.35,RX-ROAD/2+0.62,RZ-ROAD/2+0.62,.035,curbWhite);
 makeRing(RX+ROAD/2-0.62,RZ+ROAD/2-0.62,RX+ROAD/2-0.35,RZ+ROAD/2-0.35,.035,curbRed);
+const texLoader=new THREE.TextureLoader();
+const asphaltBase=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_Diffuse.png');
+asphaltBase.colorSpace=THREE.SRGBColorSpace;asphaltBase.wrapS=THREE.RepeatWrapping;asphaltBase.wrapT=THREE.RepeatWrapping;asphaltBase.repeat.set(1,1);
+const asphaltNormal=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_Normal.png');asphaltNormal.wrapS=THREE.RepeatWrapping;asphaltNormal.wrapT=THREE.RepeatWrapping;
+const asphaltRough=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_Roughness.png');asphaltRough.wrapS=THREE.RepeatWrapping;asphaltRough.wrapT=THREE.RepeatWrapping;
+asphaltBase.repeat.set(1,1);asphaltNormal.repeat.set(1,1);asphaltRough.repeat.set(1,1);
+asphalt.map=asphaltBase;asphalt.normalMap=asphaltNormal;asphalt.roughnessMap=asphaltRough;asphalt.normalScale.set(.65,.65);asphalt.needsUpdate=true;roadMesh.material=asphalt;
 // Repeated red/white kerbs and dashed lane markers.
 for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2;const p=ovalPoint(a,0);const next=ovalPoint(a+.006,0);const tangent=next.clone().sub(p).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.16),mat(0xd7d7c8));dash.position.copy(p);dash.position.y=.045;dash.rotation.y=-Math.atan2(tangent.z,tangent.x);scene.add(dash)}
 // Guardrails around the outside, with regularly spaced supports.
@@ -59,10 +66,12 @@ function fallbackCar(){
 }
 fallbackCar();
 const loader=new GLTFLoader();
-const modelUrl='https://raw.githubusercontent.com/Arslan12216775/kenney_car-kit/master/Models/GLB%20format/race.glb';
+const modelUrl='https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/cars/car_concept.glb';
 loader.load(modelUrl,gltf=>{
- const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());
- model.position.sub(center);model.scale.setScalar(2.35/Math.max(size.x,size.z));model.position.y=-box.min.y*model.scale.y;
+ const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());
+ model.scale.setScalar(3.1/Math.max(size.x,size.z));model.updateMatrixWorld(true);
+ const scaledBox=new THREE.Box3().setFromObject(model);const center=scaledBox.getCenter(new THREE.Vector3());
+ model.position.x-=center.x;model.position.z-=center.z;model.position.y-=scaledBox.min.y;
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  carRoot.clear();carRoot.add(model);carModel=model;
 },undefined,()=>{document.querySelector('#message').textContent='MRK RACING';});
