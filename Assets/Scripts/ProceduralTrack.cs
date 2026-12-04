@@ -18,6 +18,12 @@ public class ProceduralTrack : MonoBehaviour
     [Min(0.2f)] public float barrierThickness = 0.7f;
     public bool generateOnStart = true;
 
+    private Material grassMaterial;
+    private Material asphaltMaterial;
+    private Material barrierLightMaterial;
+    private Material barrierRedMaterial;
+    private Material markingMaterial;
+
     private void Start()
     {
         if (generateOnStart)
@@ -27,6 +33,12 @@ public class ProceduralTrack : MonoBehaviour
     [ContextMenu("Generate Track")]
     public void GenerateTrack()
     {
+        grassMaterial = MakeMaterial("MRK Grass", new Color(0.16f, 0.28f, 0.13f));
+        asphaltMaterial = MakeMaterial("MRK Asphalt", new Color(0.12f, 0.13f, 0.14f));
+        barrierLightMaterial = MakeMaterial("MRK Barrier Light", new Color(0.82f, 0.84f, 0.86f));
+        barrierRedMaterial = MakeMaterial("MRK Barrier Red", new Color(0.72f, 0.12f, 0.1f));
+        markingMaterial = MakeMaterial("MRK Track Marking", new Color(0.92f, 0.9f, 0.72f));
+
         Transform oldTrack = transform.Find("Generated Circuit");
         if (oldTrack)
         {
@@ -49,8 +61,7 @@ public class ProceduralTrack : MonoBehaviour
         ground.transform.SetParent(parent, false);
         ground.transform.localPosition = new Vector3(0f, -0.12f, 0f);
         ground.transform.localScale = new Vector3(22f, 1f, 15f);
-        ground.GetComponent<Renderer>().sharedMaterial = MakeMaterial(
-            "MRK Grass", new Color(0.16f, 0.28f, 0.13f));
+        ground.GetComponent<Renderer>().sharedMaterial = grassMaterial;
     }
 
     private void CreateRoad(Transform parent)
@@ -96,8 +107,7 @@ public class ProceduralTrack : MonoBehaviour
         road.transform.SetParent(parent, false);
         MeshFilter filter = road.AddComponent<MeshFilter>();
         filter.sharedMesh = roadMesh;
-        road.AddComponent<MeshRenderer>().sharedMaterial =
-            MakeMaterial("MRK Asphalt", new Color(0.12f, 0.13f, 0.14f));
+        road.AddComponent<MeshRenderer>().sharedMaterial = asphaltMaterial;
         MeshCollider collider = road.AddComponent<MeshCollider>();
         collider.sharedMesh = roadMesh;
     }
@@ -123,8 +133,8 @@ public class ProceduralTrack : MonoBehaviour
                     + Vector3.up * (barrierHeight * 0.5f);
                 barrier.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
                 barrier.transform.localScale = new Vector3(barrierThickness, barrierHeight, segmentLength);
-                barrier.GetComponent<Renderer>().sharedMaterial = MakeMaterial(
-                    "MRK Barrier", i % 8 < 4 ? new Color(0.82f, 0.84f, 0.86f) : new Color(0.72f, 0.12f, 0.1f));
+                barrier.GetComponent<Renderer>().sharedMaterial =
+                    i % 8 < 4 ? barrierLightMaterial : barrierRedMaterial;
             }
         }
     }
@@ -146,7 +156,7 @@ public class ProceduralTrack : MonoBehaviour
         line.positionCount = count;
         line.startWidth = 0.18f;
         line.endWidth = 0.18f;
-        line.sharedMaterial = MakeMaterial("MRK Track Marking", new Color(0.92f, 0.9f, 0.72f));
+        line.sharedMaterial = markingMaterial;
         for (int i = 0; i < count; i++)
         {
             float angle = i * Mathf.PI * 2f / count;
