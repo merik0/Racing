@@ -72,6 +72,7 @@ public static class MRKProjectBootstrap
         var runtimeSettings = new GameObject("MRK Runtime Settings");
         runtimeSettings.AddComponent<LandscapeBootstrap>();
         runtimeSettings.AddComponent<MobileQualitySettings>();
+        runtimeSettings.AddComponent<RaceUIBootstrap>();
 
         var trackObject = new GameObject("MRK Procedural Track");
         trackObject.AddComponent<ProceduralTrack>();
