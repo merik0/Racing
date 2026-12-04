@@ -1,6 +1,6 @@
 # MRK Racing — Browser Edition
 
-This is a Unity-independent browser prototype in `web/`. It uses Three.js and a CC0 Kenney Car Kit GLB model loaded from the original public repository.
+This is a Unity-independent browser prototype in `web/`. It uses Three.js and a CC0 Khronos Car Concept GLB model and Poly Haven PBR asphalt textures loaded from the original public repository.
 
 ## Run
 Open `web/index.html` through a static web server (GitHub Pages works once Pages is enabled). The browser needs internet access for the Three.js modules and the GLB model.
