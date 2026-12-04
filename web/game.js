@@ -235,16 +235,27 @@ loader.load(modelUrl,gltf=>{
  carRoot.clear();carRoot.add(model);carModel=model;
 },undefined,()=>{document.querySelector('#message').textContent='MRK RACING';});
 
-let speed=0,yaw=0,elapsed=0,last=performance.now(),running=true,orbit=0,pitch=0.24,camDistance=10;
+let speed=0,yaw=0,elapsed=0,last=performance.now(),running=false,raceStarted=false,finished=false,orbit=0,pitch=0.24,camDistance=10;
 let lap=1,lastAngle=0,lapProgress=0;
+const countdownEl=document.querySelector('#countdown');
+const countdownNumber=document.querySelector('#countdown-number');
+const finishScreen=document.querySelector('#finish-screen');
+function startRace(){
+ clearInterval(startRace.interval);speed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;finished=false;raceStarted=false;running=false;
+ carRoot.position.set(RX,0,0);carRoot.rotation.y=0;
+ finishScreen.classList.add('hidden');countdownEl.classList.remove('hidden');
+ let count=3;countdownNumber.textContent=String(count);document.querySelector('#message').textContent='HAZIR OL';
+ startRace.interval=setInterval(()=>{count--;if(count>0){countdownNumber.textContent=String(count)}else{clearInterval(startRace.interval);countdownEl.classList.add('hidden');raceStarted=true;running=true;last=performance.now();document.querySelector('#message').textContent='BAŞLA!'}},850);
+}
 const keys={left:false,right:false,gas:false,brake:false};
 const setControl=(name,value)=>{if(name in keys)keys[name]=value};
 document.querySelectorAll('[data-control]').forEach(b=>{const n=b.dataset.control;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('active');setControl(n,true)});const off=()=>{b.classList.remove('active');setControl(n,false)};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
 addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=true;if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=true;if(e.code==='ArrowUp'||e.code==='KeyW')keys.gas=true;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')keys.brake=true});
 addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=false;if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=false;if(e.code==='ArrowUp'||e.code==='KeyW')keys.gas=false;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')keys.brake=false});
 document.querySelector('#pause').onclick=()=>{running=false;document.querySelector('#pause-screen').classList.remove('hidden')};
-document.querySelector('#resume').onclick=()=>{running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden')};
-document.querySelector('#restart').onclick=()=>{speed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;carRoot.position.set(RX,0,0);running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden');document.querySelector('#message').textContent='START LINE'};
+document.querySelector('#resume').onclick=()=>{if(raceStarted&&!finished)running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden')};
+document.querySelector('#restart').onclick=()=>{document.querySelector('#pause-screen').classList.add('hidden');startRace()};
+document.querySelector('#race-again').onclick=()=>startRace();
 document.querySelector('#camera').onclick=()=>{orbit=0;pitch=.24;camDistance=10};
 carRoot.position.set(RX,0,0);
 let drag=null;
@@ -297,7 +308,7 @@ function update(dt){
  lastAngle=approx;
  const completedLaps=Math.floor(Math.max(0,lapProgress)/(Math.PI*2));
  lap=Math.min(3,completedLaps+1);
- if(completedLaps>=3){speed=0;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI'}
+ if(completedLaps>=3&&!finished){speed=0;running=false;raceStarted=false;finished=true;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI';document.querySelector('#result-time').textContent=formatTime(elapsed);finishScreen.classList.remove('hidden')}
  else if(completedLaps>0){document.querySelector('#message').textContent='TUR '+lap}
  // Measure distance from the oval centerline and slow the car on the runoff.
  const normalized=Math.sqrt((rx/RX)**2+(rz/RZ)**2);
@@ -307,7 +318,7 @@ function update(dt){
 }
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- if(running){update(dt);elapsed+=dt}
+ if(running&&raceStarted&&!finished){update(dt);elapsed+=dt}
  const speedKmh=Math.round(Math.abs(speed)*3.6);
  const gear=speedKmh<2?'N':speedKmh<35?'1':speedKmh<70?'2':speedKmh<110?'3':speedKmh<155?'4':speedKmh<195?'5':'6';
  document.querySelector('#gear').textContent=gear;
@@ -322,5 +333,6 @@ function animate(now){
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
+startRace();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
 document.querySelector('#loading').style.opacity='0';setTimeout(()=>document.querySelector('#loading')?.remove(),450);
