@@ -26,6 +26,7 @@ public static class MRKVehicleFactory
         VehicleController controller = root.AddComponent<VehicleController>();
         DriveInputAggregator input = root.AddComponent<DriveInputAggregator>();
         root.AddComponent<VehicleRecovery>();
+        root.AddComponent<VehicleEngineAudio>();
         input.vehicle = controller;
 
         Material bodyMaterial = CreateMaterial("MRK Car Paint", new Color(0.72f, 0.035f, 0.025f));
