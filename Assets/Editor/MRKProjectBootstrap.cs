@@ -1,4 +1,3 @@
-using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -37,6 +36,10 @@ public static class MRKProjectBootstrap
         light.intensity = 1f;
         lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
+        var runtimeSettings = new GameObject("MRK Runtime Settings");
+        runtimeSettings.AddComponent<LandscapeBootstrap>();
+        runtimeSettings.AddComponent<MobileQualitySettings>();
+
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
         {
@@ -50,6 +53,6 @@ public static class MRKProjectBootstrap
         };
 
         AssetDatabase.SaveAssets();
-        Debug.Log("MRK Racing: Base scene created and added to Build Settings. No track or vehicle assets were added.");
+        Debug.Log("MRK Racing: Base scene created with camera, light and mobile runtime settings; added to Build Settings. No track or vehicle assets were added.");
     }
 }
