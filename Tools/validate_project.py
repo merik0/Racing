@@ -24,6 +24,7 @@ hold_input_file = require_file("Assets/Scripts/HoldDriveInput.cs")
 hud_file = require_file("Assets/Scripts/RaceHUD.cs")
 landscape_file = require_file("Assets/Scripts/LandscapeBootstrap.cs")
 quality_file = require_file("Assets/Scripts/MobileQualitySettings.cs")
+spawner_file = require_file("Assets/Scripts/VehicleSpawner.cs")
 bootstrap_file = require_file("Assets/Editor/MRKProjectBootstrap.cs")
 validation_file = require_file("Assets/Editor/MRKProjectValidation.cs")
 editor_tools_file = require_file("Assets/Editor/MRKProjectTools.cs")
@@ -55,6 +56,7 @@ source_files = {
     "race HUD": hud_file,
     "landscape bootstrap": landscape_file,
     "mobile quality settings": quality_file,
+    "vehicle spawner": spawner_file,
     "scene bootstrap": bootstrap_file,
     "Unity validation entry point": validation_file,
     "editor tools": editor_tools_file,
@@ -98,8 +100,12 @@ require_tokens("landscape bootstrap",
 require_tokens("mobile quality settings",
     ("targetFrameRate", "antiAliasing", "NeverSleep"),
     "Mobile quality settings")
+require_tokens("vehicle spawner",
+    ("SpawnVehicle", "vehiclePrefab", "VehicleController", "DriveInputAggregator",
+     "followCamera.target", "Duplicate spawn was prevented"),
+    "Vehicle spawn system")
 require_tokens("scene bootstrap",
-    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "FollowCamera", "EditorBuildSettings.scenes"),
+    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "FollowCamera", "Vehicle Spawn Point", "VehicleSpawner", "EditorBuildSettings.scenes"),
     "Base scene bootstrap")
 require_tokens("Unity validation entry point",
     ("CreateBaseSceneForValidation", "EditorBuildSettings.scenes", "EditorApplication.Exit(1)"),
