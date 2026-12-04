@@ -52,6 +52,7 @@ public class ProceduralTrack : MonoBehaviour
         CreateRoad(root.transform);
         CreateBarriers(root.transform);
         CreateEdgeLines(root.transform);
+        CreateStartFinishMarking(root.transform);
         CreateRaceGates(root.transform);
     }
 
@@ -166,6 +167,28 @@ public class ProceduralTrack : MonoBehaviour
             Vector3 side = new Vector3(tangent.z, 0f, -tangent.x).normalized;
             line.SetPosition(i, center + side * sideSign * (roadWidth * 0.5f - 0.22f) + Vector3.up * 0.09f);
         }
+    }
+
+    private void CreateStartFinishMarking(Transform parent)
+    {
+        // A clear painted line across the asphalt makes the start/finish point
+        // readable from the chase camera without adding another physics collider.
+        Vector3 center = CenterAt(0f);
+        Vector3 tangent = TangentAt(0f).normalized;
+        Vector3 side = new Vector3(tangent.z, 0f, -tangent.x).normalized;
+
+        GameObject markingObject = new GameObject("Start Finish Road Marking");
+        markingObject.transform.SetParent(parent, false);
+        LineRenderer marking = markingObject.AddComponent<LineRenderer>();
+        marking.useWorldSpace = false;
+        marking.loop = false;
+        marking.positionCount = 2;
+        marking.startWidth = 0.32f;
+        marking.endWidth = 0.32f;
+        marking.sharedMaterial = markingMaterial;
+        marking.numCapVertices = 2;
+        marking.SetPosition(0, center - side * (roadWidth * 0.5f - 0.12f) + Vector3.up * 0.11f);
+        marking.SetPosition(1, center + side * (roadWidth * 0.5f - 0.12f) + Vector3.up * 0.11f);
     }
 
     private void CreateRaceGates(Transform parent)
