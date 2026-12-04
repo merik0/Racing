@@ -57,6 +57,9 @@ public class VehicleSpawner : MonoBehaviour
         VehicleController controller = instance.GetComponent<VehicleController>();
         DriveInputAggregator input = instance.GetComponent<DriveInputAggregator>();
         input.vehicle = controller;
+        VehicleRecovery recovery = instance.GetComponent<VehicleRecovery>();
+        if (recovery)
+            recovery.SetRecoveryPose(point);
 
         if (!followCamera)
             followCamera = Object.FindFirstObjectByType<FollowCamera>();
