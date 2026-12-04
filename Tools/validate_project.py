@@ -42,7 +42,8 @@ if manifest_file:
     except (json.JSONDecodeError, OSError) as exc:
         errors.append(f"Packages/manifest.json is invalid: {exc}")
 
-for path in (vehicle_file, camera_file, input_file, bootstrap_file, validation_file):
+editor_tools_file = require_file("Assets/Editor/MRKProjectTools.cs")
+\nfor path in (vehicle_file, camera_file, input_file, bootstrap_file, validation_file, editor_tools_file):
     if path:
         source = path.read_text(encoding="utf-8")
         if not re.search(r"\b(class|struct)\s+\w+", source):
@@ -56,6 +57,12 @@ if bootstrap_file:
         if required not in source:
             errors.append(f"Base scene bootstrap is missing expected setup: {required}")
 
+if validation_file:
+    source = validation_file.read_text(encoding="utf-8")
+    for required in ("CreateBaseSceneForValidation", "EditorBuildSettings.scenes", "EditorApplication.Exit(1)"):
+        if required not in source:
+            errors.append(f"Unity validation entry point is missing expected check: {required}")
+
 if errors:
     print("MRK Racing structural validation FAILED:")
     for error in errors:
@@ -63,5 +70,5 @@ if errors:
     sys.exit(1)
 
 print("MRK Racing structural validation PASSED.")
-print("Unity version, package manifest, core scripts and base-scene setup references are present.")
+print("Unity version, package manifest, gameplay scripts, editor tools and base-scene verification references are present.")
 print("Note: this check does not compile C# or replace a Unity Editor build.")
