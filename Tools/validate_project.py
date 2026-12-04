@@ -104,7 +104,7 @@ require_tokens("drive input aggregator",
 require_tokens("hold input",
     ("IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler", "FindFirstObjectByType", "SetHeld"),
     "Mobile hold controls")
-require_tokens("race UI bootstrap", ("CanvasScaler", "GraphicRaycaster", "CreateHoldButton", "HoldDriveInput", "SpeedKph", "CurrentLap", "RaceTime", "StandaloneInputModule"), "Runtime race HUD and mobile controls")
+require_tokens("race UI bootstrap", ("CanvasScaler", "GraphicRaycaster", "CreateHoldButton", "HoldDriveInput", "SpeedKph", "CurrentLap", "RaceTime", "progress.StatusMessage", "StandaloneInputModule"), "Runtime race HUD and mobile controls")
 require_tokens("vehicle prefab factory", ("CreateOrLoadPrefab", "WheelCollider", "VehicleController", "DriveInputAggregator", "SaveAsPrefabAsset", "BoxCollider"), "Starter vehicle prefab")
 require_tokens("race HUD", ("TMP_Text", "SpeedKph", "FindFirstObjectByType", "WAITING FOR VEHICLE", "READY"), "Race HUD")
 require_tokens("landscape bootstrap",
@@ -114,7 +114,7 @@ require_tokens("mobile quality settings",
     ("targetFrameRate", "antiAliasing", "NeverSleep"),
     "Mobile quality settings")
 require_tokens("race progress",
-    ("RegisterCheckpoint", "completedLaps", "totalLaps", "raceFinished", "FormatTime", "CurrentLap", "NextCheckpointIndex"),
+    ("RegisterCheckpoint", "completedLaps", "totalLaps", "raceFinished", "FormatTime", "CurrentLap", "NextCheckpointIndex", "StatusMessage", "statusMessage"),
     "Race lap progression")
 require_tokens("race checkpoint",
     ("OnTriggerEnter", "GetComponentInParent<VehicleController>", "RegisterCheckpoint", "isTrigger"),
