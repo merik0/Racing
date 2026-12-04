@@ -12,6 +12,8 @@ on:
       - "Tools/**"
       - "web/**"
       - ".github/workflows/free-review.yml"
+  schedule:
+    - cron: "0 4 * * 1" # Every Monday at 04:00 UTC
   workflow_dispatch:
 
 permissions:
