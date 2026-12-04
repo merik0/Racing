@@ -33,7 +33,9 @@ jobs:
           test -s web/game.js
           test -s web/README.md
           grep -q 'three@0.160.0' web/index.html
-          grep -q 'race.glb' web/game.js
+          grep -q 'CarConcept.glb' web/game.js
+          grep -q 'studio_small_09_1k.hdr' web/game.js
+          grep -q 'asphalt_01_Normal.png' web/game.js
 
   deploy:
     name: Deploy browser demo to GitHub Pages
