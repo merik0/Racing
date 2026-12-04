@@ -17,6 +17,9 @@ public static class MRKVehicleFactory
 
         GameObject root = new GameObject("MRK Starter Car");
         root.AddComponent<Rigidbody>().mass = 1250f;
+        BoxCollider chassis = root.AddComponent<BoxCollider>();
+        chassis.center = new Vector3(0f, 0.72f, 0f);
+        chassis.size = new Vector3(1.85f, 0.55f, 4.1f);
         VehicleController controller = root.AddComponent<VehicleController>();
         DriveInputAggregator input = root.AddComponent<DriveInputAggregator>();
         input.vehicle = controller;
