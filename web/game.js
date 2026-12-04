@@ -212,6 +212,8 @@ function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
  if(running){update(dt);elapsed+=dt}
  const speedKmh=Math.round(Math.abs(speed)*3.6);
+ const gear=speedKmh<2?'N':speedKmh<35?'1':speedKmh<70?'2':speedKmh<110?'3':speedKmh<155?'4':speedKmh<195?'5':'6';
+ document.querySelector('#gear').textContent=gear;
  document.querySelector('#speed').textContent=String(speedKmh).padStart(3,'0');
  document.querySelector('#lap').textContent='TUR '+lap+' / 3';
  document.querySelector('#timer').textContent=formatTime(elapsed);
