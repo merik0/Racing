@@ -21,6 +21,7 @@ vehicle_file = require_file("Assets/Scripts/VehicleController.cs")
 camera_file = require_file("Assets/Scripts/FollowCamera.cs")
 input_file = require_file("Assets/Scripts/DriveInputAggregator.cs")
 hold_input_file = require_file("Assets/Scripts/HoldDriveInput.cs")
+recovery_file = require_file("Assets/Scripts/VehicleRecovery.cs")
 race_ui_file = require_file("Assets/Scripts/RaceUIBootstrap.cs")
 vehicle_factory_file = require_file("Assets/Editor/MRKVehicleFactory.cs")
 hud_file = require_file("Assets/Scripts/RaceHUD.cs")
@@ -59,6 +60,7 @@ source_files = {
     "follow camera": camera_file,
     "drive input aggregator": input_file,
     "hold input": hold_input_file,
+    "vehicle recovery": recovery_file,
     "race UI bootstrap": race_ui_file,
     "vehicle prefab factory": vehicle_factory_file,
     "race HUD": hud_file,
@@ -101,6 +103,7 @@ require_tokens("follow camera",
 require_tokens("drive input aggregator",
     ("SetButton", "ApplyInput", "SetInput", "OnApplicationFocus", "OnApplicationPause", "ClearInput"),
     "Mobile input safety")
+require_tokens("vehicle recovery", ("fallThreshold", "SetRecoveryPose", "Recover", "angularVelocity", "SetInput"), "Automatic vehicle recovery")
 require_tokens("hold input",
     ("IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler", "FindFirstObjectByType", "SetHeld"),
     "Mobile hold controls")
