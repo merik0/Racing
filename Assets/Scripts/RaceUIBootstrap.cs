@@ -74,9 +74,9 @@ public class RaceUIBootstrap : MonoBehaviour
     {
         speedText = CreateText("Speed", new Vector2(0.04f, 0.94f), new Vector2(0.18f, 0.78f),
             62f, TextAnchor.MiddleCenter);
-        speedText.fontStyle = FontStyles.Bold;
+        speedText.fontStyle = FontStyle.Bold;
         lapText = CreateText("Lap", new Vector2(0.42f, 0.96f), new Vector2(0.58f, 0.90f),
-            30f, TextAlignmentOptions.Center);
+            30f, TextAnchor.MiddleCenter);
         timerText = CreateText("Timer", new Vector2(0.42f, 0.89f), new Vector2(0.58f, 0.83f),
             26f, TextAlignmentOptions.Center);
         statusText = CreateText("Race Status", new Vector2(0.38f, 0.78f), new Vector2(0.62f, 0.72f),
@@ -111,7 +111,8 @@ public class RaceUIBootstrap : MonoBehaviour
         text.fontSize = fontSize;
         text.color = Color.white;
         text.alignment = alignment;
-        text.enableWordWrapping = false;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
         return text;
     }
 
@@ -148,7 +149,8 @@ public class RaceUIBootstrap : MonoBehaviour
         caption.fontStyle = FontStyle.Bold;
         caption.color = Color.white;
         caption.alignment = TextAnchor.MiddleCenter;
-        caption.enableWordWrapping = true;
+        caption.horizontalOverflow = HorizontalWrapMode.Wrap;
+        caption.verticalOverflow = VerticalWrapMode.Overflow;
     }
 
     private string FormatTime(float seconds)
