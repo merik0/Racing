@@ -83,7 +83,7 @@ require_tokens("vehicle controller",
     ("FixedUpdate", "WheelCollider", "SetInput", "ApplyAntiRoll", "GetTractionFactor", "HasAllWheelColliders"),
     "Vehicle controller")
 require_tokens("follow camera",
-    ("HandleTouchInput", "SphereCast", "minDistance", "maxDistance"),
+    ("HandleTouchInput", "SphereCast", "TryFindTarget", "FindFirstObjectByType", "minDistance", "maxDistance"),
     "Follow camera")
 require_tokens("drive input aggregator",
     ("SetButton", "OnApplicationFocus", "OnApplicationPause", "ClearInput"),
@@ -99,7 +99,7 @@ require_tokens("mobile quality settings",
     ("targetFrameRate", "antiAliasing", "NeverSleep"),
     "Mobile quality settings")
 require_tokens("scene bootstrap",
-    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "EditorBuildSettings.scenes"),
+    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "FollowCamera", "EditorBuildSettings.scenes"),
     "Base scene bootstrap")
 require_tokens("Unity validation entry point",
     ("CreateBaseSceneForValidation", "EditorBuildSettings.scenes", "EditorApplication.Exit(1)"),
