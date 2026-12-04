@@ -13,7 +13,7 @@ public class RaceCheckpoint : MonoBehaviour
     {
         BoxCollider trigger = GetComponent<BoxCollider>();
         trigger.isTrigger = true;
-        trigger.size = new Vector3(roadWidth: 14f, 4f, 5f);
+        trigger.size = new Vector3(14f, 4f, 5f);
     }
 
     private void Awake()
