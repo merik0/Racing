@@ -79,6 +79,7 @@ public class RaceUIBootstrap : MonoBehaviour
         CreatePanel("Speed Panel", new Vector2(0.025f, 0.76f), new Vector2(0.195f, 0.96f));
         CreatePanel("Race Info Panel", new Vector2(0.39f, 0.81f), new Vector2(0.61f, 0.98f));
         CreatePanel("Status Panel", new Vector2(0.35f, 0.69f), new Vector2(0.65f, 0.78f));
+        CreateMenuButton("CAM", new Vector2(0.83f, 0.88f), new Vector2(0.895f, 0.97f), ResetCamera);
         CreateMenuButton("PAUSE", new Vector2(0.91f, 0.88f), new Vector2(0.975f, 0.97f), TogglePause);
 
         speedText = CreateText("Speed", new Vector2(0.04f, 0.78f), new Vector2(0.18f, 0.94f),
@@ -184,6 +185,13 @@ public class RaceUIBootstrap : MonoBehaviour
         text.alignment = TextAnchor.MiddleCenter;
         text.color = Color.white;
         text.GetComponent<Outline>().effectColor = Color.black;
+    }
+
+    private void ResetCamera()
+    {
+        FollowCamera cameraRig = Object.FindFirstObjectByType<FollowCamera>();
+        if (cameraRig)
+            cameraRig.ResetCamera();
     }
 
     private void TogglePause()
