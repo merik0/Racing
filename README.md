@@ -48,3 +48,11 @@ Do not assume that a free download is automatically licensed for redistribution 
 5. Release candidate APK
 
 No completion date can be guaranteed until the actual assets, target phone and testing feedback are known.
+
+
+## Estimated schedule (planning estimate, not a guaranteed release date)
+- **Current foundation:** completed in this pass — mobile hold controls fixed, Unity package/project metadata added, asset-credit notes and roadmap written.
+- **Playable prototype:** estimate 1–2 weeks of focused development after a Unity editor setup, a suitable licensed car model and a basic track are available.
+- **Polished mobile build:** estimate 4–8+ weeks, including art integration, handling tuning, menus/audio, optimization and repeated Android device testing.
+
+These are development estimates, not a promise of an automatic background build. Work can only be considered finished after the Unity project is opened, imported assets are assigned, the scene is tested and an APK is built and tested on a device.
