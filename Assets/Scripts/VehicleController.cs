@@ -22,13 +22,14 @@ public class VehicleController : MonoBehaviour
     [Range(0f, 12000f)] public float rearAntiRoll = 4200f;
     [Range(0f, 1f)] public float tractionControl = 0.25f;
 
-    Rigidbody body;
-    DriveInputAggregator inputAggregator;
-    float throttle, steering, brake, smoothedSteer;
+    private Rigidbody body;
+    private DriveInputAggregator inputAggregator;
+    private float throttle, steering, brake, smoothedSteer;
+    private bool wheelSetupWarningShown;
 
     public float SpeedKph => body ? body.velocity.magnitude * 3.6f : 0f;
 
-    void Awake()
+    private void Awake()
     {
         body = GetComponent<Rigidbody>();
         inputAggregator = GetComponent<DriveInputAggregator>();
@@ -36,6 +37,12 @@ public class VehicleController : MonoBehaviour
         body.centerOfMass = centerOfMass;
         body.interpolation = RigidbodyInterpolation.Interpolate;
         body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+
+        if (!HasAllWheelColliders())
+        {
+            Debug.LogError("MRK Racing: Assign all four WheelColliders in VehicleController. The car will not drive until they are assigned.", this);
+            wheelSetupWarningShown = true;
+        }
     }
 
     public void SetInput(float steer, float gas, float brakeInput)
@@ -45,7 +52,7 @@ public class VehicleController : MonoBehaviour
         brake = Mathf.Clamp01(brakeInput);
     }
 
-    void Update()
+    private void Update()
     {
         // Keyboard fallback is only used when the mobile hold-button aggregator
         // is absent. Reading keys every frame also resets released keys to zero.
@@ -63,9 +70,17 @@ public class VehicleController : MonoBehaviour
         UpdateWheelPose(rearRight, rearRightMesh);
     }
 
-    void FixedUpdate()
+    private void FixedUpdate()
     {
-        if (!frontLeft || !frontRight || !rearLeft || !rearRight) return;
+        if (!HasAllWheelColliders())
+        {
+            if (!wheelSetupWarningShown)
+            {
+                Debug.LogError("MRK Racing: One or more WheelColliders are missing. Assign all four wheels before driving.", this);
+                wheelSetupWarningShown = true;
+            }
+            return;
+        }
 
         float safeMaxSpeed = Mathf.Max(1f, maxSpeedKph);
         float speed01 = Mathf.Clamp01(SpeedKph / safeMaxSpeed);
@@ -77,10 +92,8 @@ public class VehicleController : MonoBehaviour
 
         float speedFactor = Mathf.Clamp01(1f - SpeedKph / safeMaxSpeed);
         float requestedTorque = throttle * motorTorque * speedFactor;
-        float slip = Mathf.Abs(rearLeft.rpm - rearRight.rpm);
-        float tractionFactor = tractionControl > 0f ? Mathf.Clamp01(1f - slip * 0.002f * tractionControl) : 1f;
-        float driveTorque = requestedTorque * tractionFactor;
-        rearLeft.motorTorque = rearRight.motorTorque = driveTorque;
+        rearLeft.motorTorque = requestedTorque * GetTractionFactor(rearLeft);
+        rearRight.motorTorque = requestedTorque * GetTractionFactor(rearRight);
 
         float braking = brake * brakeTorque;
         frontLeft.brakeTorque = frontRight.brakeTorque = braking;
@@ -91,7 +104,28 @@ public class VehicleController : MonoBehaviour
         body.AddForce(-transform.up * (body.velocity.sqrMagnitude * 0.02f), ForceMode.Force);
     }
 
-    void ApplyAntiRoll(WheelCollider left, WheelCollider right, float force)
+    private float GetTractionFactor(WheelCollider wheel)
+    {
+        if (tractionControl <= 0f)
+            return 1f;
+
+        // Compare each driven wheel with the car's forward speed. Comparing
+        // left and right RPM directly would incorrectly cut power in normal turns.
+        if (!wheel.isGrounded)
+            return 0f;
+
+        float vehicleSpeed = Mathf.Abs(transform.InverseTransformDirection(body.velocity).z);
+        float wheelSurfaceSpeed = Mathf.Abs(wheel.rpm) * (2f * Mathf.PI * wheel.radius / 60f);
+        float slipRatio = Mathf.Max(0f, wheelSurfaceSpeed - vehicleSpeed) / Mathf.Max(vehicleSpeed, 3f);
+        return Mathf.Clamp01(1f - slipRatio * tractionControl);
+    }
+
+    private bool HasAllWheelColliders()
+    {
+        return frontLeft && frontRight && rearLeft && rearRight;
+    }
+
+    private void ApplyAntiRoll(WheelCollider left, WheelCollider right, float force)
     {
         bool groundedL = left.GetGroundHit(out WheelHit hitL);
         bool groundedR = right.GetGroundHit(out WheelHit hitR);
@@ -106,7 +140,7 @@ public class VehicleController : MonoBehaviour
         if (groundedR) body.AddForceAtPosition(right.transform.up * antiRollForce, right.transform.position);
     }
 
-    void UpdateWheelPose(WheelCollider wheel, Transform mesh)
+    private void UpdateWheelPose(WheelCollider wheel, Transform mesh)
     {
         if (!wheel || !mesh) return;
         wheel.GetWorldPose(out Vector3 position, out Quaternion rotation);
