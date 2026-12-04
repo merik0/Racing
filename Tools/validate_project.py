@@ -43,7 +43,8 @@ if manifest_file:
         errors.append(f"Packages/manifest.json is invalid: {exc}")
 
 editor_tools_file = require_file("Assets/Editor/MRKProjectTools.cs")
-\nfor path in (vehicle_file, camera_file, input_file, bootstrap_file, validation_file, editor_tools_file):
+
+for path in (vehicle_file, camera_file, input_file, bootstrap_file, validation_file, editor_tools_file):
     if path:
         source = path.read_text(encoding="utf-8")
         if not re.search(r"\b(class|struct)\s+\w+", source):
