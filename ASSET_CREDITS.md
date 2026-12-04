@@ -26,10 +26,21 @@ Do not add assets with unclear redistribution rights. Keep original creator, sou
 
 
 ## Browser prototype vehicle model
-- Asset: Car Kit 3.1 — `race.glb`
-- Creator: Kenney — https://www.kenney.nl
-- Source repository: https://github.com/Arslan12216775/kenney_car-kit
-- Source file: https://github.com/Arslan12216775/kenney_car-kit/blob/master/Models/GLB%20format/race.glb
-- License: CC0 1.0, as stated in the source repository's `License.txt`: https://github.com/Arslan12216775/kenney_car-kit/blob/master/License.txt
-- Status: loaded remotely by `web/game.js`; not copied into the Unity Assets folder. A procedural placeholder is used if the remote model fails to load.
-- Credit: Kenney (courtesy attribution; CC0 does not require it).
+- Asset: Car Concept GLB
+- Creator: Eric Chadwick; owner: Darmstadt Graphics Group GmbH
+- Official source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+- Direct model: https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb
+- License: CC-BY-4.0; attribution required: https://creativecommons.org/licenses/by/4.0/
+- The original source model was created by Unity Fan and is public domain; the optimized Khronos model and textures are CC-BY-4.0.
+
+## Browser prototype asphalt
+- Asset: Asphalt 01 PBR maps (diffuse, normal, roughness and AO)
+- Publisher: Poly Haven — https://polyhaven.com/a/asphalt_01
+- License: CC0-1.0 — https://polyhaven.com/license
+- Public mirror: https://github.com/pocketagent98-ai/realistic-racing-pack/tree/main/assets/pbr_materials/asphalt_01
+
+## Browser prototype environment
+- Asset: Studio Small 09 HDRI
+- Publisher: Poly Haven — https://polyhaven.com/a/studio_small_09
+- License: CC0-1.0
+- Source: https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr
