@@ -16,6 +16,7 @@ public class RaceUIBootstrap : MonoBehaviour
     private RaceProgress progress;
     private float nextRefresh;
     private GameObject pausePanel;
+    private GameObject pauseCard;
     private bool isPaused;
 
     private void Start()
@@ -108,19 +109,30 @@ public class RaceUIBootstrap : MonoBehaviour
 
     private void CreatePauseMenu()
     {
-        pausePanel = new GameObject("Pause Menu", typeof(RectTransform), typeof(Image));
+        pausePanel = new GameObject("Pause Menu Blocker", typeof(RectTransform), typeof(Image));
         pausePanel.transform.SetParent(canvasRoot, false);
-        RectTransform panelRect = pausePanel.GetComponent<RectTransform>();
+        RectTransform blockerRect = pausePanel.GetComponent<RectTransform>();
+        blockerRect.anchorMin = Vector2.zero;
+        blockerRect.anchorMax = Vector2.one;
+        blockerRect.offsetMin = Vector2.zero;
+        blockerRect.offsetMax = Vector2.zero;
+        Image blockerImage = pausePanel.GetComponent<Image>();
+        blockerImage.color = new Color(0f, 0f, 0f, 0.58f);
+        blockerImage.raycastTarget = true;
+
+        pauseCard = new GameObject("Pause Menu Card", typeof(RectTransform), typeof(Image));
+        pauseCard.transform.SetParent(pausePanel.transform, false);
+        RectTransform panelRect = pauseCard.GetComponent<RectTransform>();
         panelRect.anchorMin = new Vector2(0.34f, 0.25f);
         panelRect.anchorMax = new Vector2(0.66f, 0.75f);
         panelRect.offsetMin = Vector2.zero;
         panelRect.offsetMax = Vector2.zero;
-        pausePanel.GetComponent<Image>().color = new Color(0.015f, 0.025f, 0.04f, 0.96f);
+        pauseCard.GetComponent<Image>().color = new Color(0.015f, 0.025f, 0.04f, 0.98f);
 
         Text title = CreateText("Pause Title", new Vector2(0.39f, 0.62f), new Vector2(0.61f, 0.72f),
             42f, TextAnchor.MiddleCenter);
         title.text = "PAUSED";
-        title.transform.SetParent(pausePanel.transform, false);
+        title.transform.SetParent(pauseCard.transform, false);
         RectTransform titleRect = title.GetComponent<RectTransform>();
         titleRect.anchorMin = new Vector2(0.1f, 0.72f);
         titleRect.anchorMax = new Vector2(0.9f, 0.92f);
@@ -137,10 +149,10 @@ public class RaceUIBootstrap : MonoBehaviour
     private void SetPauseButtonLayout(string objectName, Vector2 anchorMin, Vector2 anchorMax)
     {
         Transform buttonTransform = canvasRoot.Find(objectName);
-        if (!buttonTransform || !pausePanel)
+        if (!buttonTransform || !pauseCard)
             return;
 
-        buttonTransform.SetParent(pausePanel.transform, false);
+        buttonTransform.SetParent(pauseCard.transform, false);
         RectTransform rect = buttonTransform.GetComponent<RectTransform>();
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
@@ -197,9 +209,23 @@ public class RaceUIBootstrap : MonoBehaviour
     private void TogglePause()
     {
         isPaused = !isPaused;
+        if (isPaused)
+            ClearDriveInputs();
         Time.timeScale = isPaused ? 0f : 1f;
         if (pausePanel)
             pausePanel.SetActive(isPaused);
+    }
+
+    private void ClearDriveInputs()
+    {
+        DriveInputAggregator input = Object.FindFirstObjectByType<DriveInputAggregator>();
+        if (!input)
+            return;
+
+        input.SetButton(HoldDriveInput.InputType.Left, false);
+        input.SetButton(HoldDriveInput.InputType.Right, false);
+        input.SetButton(HoldDriveInput.InputType.Throttle, false);
+        input.SetButton(HoldDriveInput.InputType.Brake, false);
     }
 
     private void RestartRace()
