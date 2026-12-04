@@ -80,7 +80,7 @@ def require_tokens(label, tokens, description):
             errors.append(f"{description} is missing expected code: {token}")
 
 require_tokens("vehicle controller",
-    ("FixedUpdate", "WheelCollider", "SetInput", "ApplyAntiRoll"),
+    ("FixedUpdate", "WheelCollider", "SetInput", "ApplyAntiRoll", "GetTractionFactor", "HasAllWheelColliders"),
     "Vehicle controller")
 require_tokens("follow camera",
     ("HandleTouchInput", "SphereCast", "minDistance", "maxDistance"),
