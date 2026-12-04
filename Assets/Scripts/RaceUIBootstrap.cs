@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -8,10 +7,10 @@ using UnityEngine.UI;
 public class RaceUIBootstrap : MonoBehaviour
 {
     private Transform canvasRoot;
-    private TMP_Text speedText;
-    private TMP_Text lapText;
-    private TMP_Text timerText;
-    private TMP_Text statusText;
+    private Text speedText;
+    private Text lapText;
+    private Text timerText;
+    private Text statusText;
     private VehicleController vehicle;
     private RaceProgress progress;
     private float nextRefresh;
@@ -63,8 +62,6 @@ public class RaceUIBootstrap : MonoBehaviour
             typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasRoot = canvasObject.transform;
         Canvas canvas = canvasObject.GetComponent<Canvas>();
-        if (!TMP_Settings.defaultFontAsset)
-            TMP_Settings.defaultFontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 20;
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
@@ -76,7 +73,7 @@ public class RaceUIBootstrap : MonoBehaviour
     private void CreateHudLabels()
     {
         speedText = CreateText("Speed", new Vector2(0.04f, 0.94f), new Vector2(0.18f, 0.78f),
-            62f, TextAlignmentOptions.Center);
+            62f, TextAnchor.MiddleCenter);
         speedText.fontStyle = FontStyles.Bold;
         lapText = CreateText("Lap", new Vector2(0.42f, 0.96f), new Vector2(0.58f, 0.90f),
             30f, TextAlignmentOptions.Center);
@@ -99,18 +96,18 @@ public class RaceUIBootstrap : MonoBehaviour
             new Vector2(0.85f, 0.05f), new Vector2(0.965f, 0.29f));
     }
 
-    private TMP_Text CreateText(string objectName, Vector2 anchorMin, Vector2 anchorMax,
-        float fontSize, TextAlignmentOptions alignment)
+    private Text CreateText(string objectName, Vector2 anchorMin, Vector2 anchorMax,
+        float fontSize, TextAnchor alignment)
     {
-        GameObject textObject = new GameObject(objectName, typeof(RectTransform), typeof(TextMeshProUGUI));
+        GameObject textObject = new GameObject(objectName, typeof(RectTransform), typeof(Text));
         textObject.transform.SetParent(canvasRoot, false);
         RectTransform rect = textObject.GetComponent<RectTransform>();
         rect.anchorMin = anchorMin;
         rect.anchorMax = anchorMax;
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
-        TMP_Text text = textObject.GetComponent<TMP_Text>();
-        text.font = TMP_Settings.defaultFontAsset;
+        Text text = textObject.GetComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.fontSize = fontSize;
         text.color = Color.white;
         text.alignment = alignment;
@@ -137,20 +134,20 @@ public class RaceUIBootstrap : MonoBehaviour
         HoldDriveInput hold = buttonObject.GetComponent<HoldDriveInput>();
         hold.inputType = inputType;
 
-        GameObject captionObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        GameObject captionObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
         captionObject.transform.SetParent(buttonObject.transform, false);
         RectTransform captionRect = captionObject.GetComponent<RectTransform>();
         captionRect.anchorMin = Vector2.zero;
         captionRect.anchorMax = Vector2.one;
         captionRect.offsetMin = Vector2.zero;
         captionRect.offsetMax = Vector2.zero;
-        TMP_Text caption = captionObject.GetComponent<TMP_Text>();
-        caption.font = TMP_Settings.defaultFontAsset;
+        Text caption = captionObject.GetComponent<Text>();
+        caption.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         caption.text = label;
         caption.fontSize = 24f;
-        caption.fontStyle = FontStyles.Bold;
+        caption.fontStyle = FontStyle.Bold;
         caption.color = Color.white;
-        caption.alignment = TextAlignmentOptions.Center;
+        caption.alignment = TextAnchor.MiddleCenter;
         caption.enableWordWrapping = true;
     }
 
