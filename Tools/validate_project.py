@@ -26,6 +26,8 @@ landscape_file = require_file("Assets/Scripts/LandscapeBootstrap.cs")
 quality_file = require_file("Assets/Scripts/MobileQualitySettings.cs")
 spawner_file = require_file("Assets/Scripts/VehicleSpawner.cs")
 track_file = require_file("Assets/Scripts/ProceduralTrack.cs")
+race_progress_file = require_file("Assets/Scripts/RaceProgress.cs")
+race_checkpoint_file = require_file("Assets/Scripts/RaceCheckpoint.cs")
 bootstrap_file = require_file("Assets/Editor/MRKProjectBootstrap.cs")
 validation_file = require_file("Assets/Editor/MRKProjectValidation.cs")
 editor_tools_file = require_file("Assets/Editor/MRKProjectTools.cs")
@@ -59,6 +61,8 @@ source_files = {
     "mobile quality settings": quality_file,
     "vehicle spawner": spawner_file,
     "procedural track": track_file,
+    "race progress": race_progress_file,
+    "race checkpoint": race_checkpoint_file,
     "scene bootstrap": bootstrap_file,
     "Unity validation entry point": validation_file,
     "editor tools": editor_tools_file,
@@ -102,6 +106,12 @@ require_tokens("landscape bootstrap",
 require_tokens("mobile quality settings",
     ("targetFrameRate", "antiAliasing", "NeverSleep"),
     "Mobile quality settings")
+require_tokens("race progress",
+    ("RegisterCheckpoint", "completedLaps", "totalLaps", "raceFinished", "FormatTime"),
+    "Race lap progression")
+require_tokens("race checkpoint",
+    ("OnTriggerEnter", "GetComponentInParent<VehicleController>", "RegisterCheckpoint", "isTrigger"),
+    "Race checkpoint trigger")
 require_tokens("procedural track",
     ("GenerateTrack", "MeshCollider", "CreateRoad", "CreateBarriers", "CreateGround", "radiusX", "radiusZ"),
     "Procedural circuit")
@@ -111,7 +121,7 @@ require_tokens("vehicle spawner",
      "followCamera.target", "Duplicate spawn was prevented"),
     "Vehicle spawn system")
 require_tokens("scene bootstrap",
-    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "FollowCamera", "Vehicle Spawn Point", "VehicleSpawner", "ProceduralTrack", "MRK Procedural Track", "EditorBuildSettings.scenes"),
+    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "FollowCamera", "Vehicle Spawn Point", "VehicleSpawner", "ProceduralTrack", "RaceProgress", "MRK Procedural Track", "EditorBuildSettings.scenes"),
     "Base scene bootstrap")
 require_tokens("Unity validation entry point",
     ("CreateBaseSceneForValidation", "EditorBuildSettings.scenes", "EditorApplication.Exit(1)"),
