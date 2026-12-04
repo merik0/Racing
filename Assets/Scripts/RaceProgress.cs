@@ -18,6 +18,9 @@ public class RaceProgress : MonoBehaviour
     public bool RaceFinished => raceFinished;
     public int CurrentLap => Mathf.Min(completedLaps + 1, Mathf.Max(1, totalLaps));
     public int NextCheckpointIndex => nextCheckpoint;
+    public string StatusMessage => statusMessage;
+
+    private string statusMessage = "RACE READY";
 
     private void Update()
     {
@@ -60,6 +63,7 @@ public class RaceProgress : MonoBehaviour
 
     private void SetStatus(string message)
     {
+        statusMessage = message;
         if (raceStatusText)
             raceStatusText.text = message;
 
