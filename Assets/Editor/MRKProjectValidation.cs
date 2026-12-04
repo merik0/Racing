@@ -72,8 +72,14 @@ public static class MRKProjectValidation
                 var input = vehiclePrefab.GetComponent<DriveInputAggregator>();
                 vehicleValid = controller != null && input != null &&
                     vehiclePrefab.GetComponent<Rigidbody>() != null &&
+                    vehiclePrefab.GetComponent<VehicleRecovery>() != null &&
+                    vehiclePrefab.GetComponent<VehicleEngineAudio>() != null &&
+                    vehiclePrefab.GetComponent<VehicleBrakeLights>() != null &&
                     controller.frontLeft != null && controller.frontRight != null &&
                     controller.rearLeft != null && controller.rearRight != null &&
+                    controller.frontLeftMesh != null && controller.frontRightMesh != null &&
+                    controller.rearLeftMesh != null && controller.rearRightMesh != null &&
+                    input.vehicle == controller &&
                     spawnProperty != null && spawnProperty.objectReferenceValue == spawnObject.transform &&
                     cameraProperty != null && cameraProperty.objectReferenceValue == cameraObject.GetComponent<FollowCamera>();
             }
@@ -81,12 +87,12 @@ public static class MRKProjectValidation
 
         if (!cameraValid || !lightValid || !runtimeValid || !trackValid || !vehicleValid)
         {
-            Debug.LogError("MRK Racing: Generated scene verification failed. Check camera, light, HUD, track, race progression, vehicle prefab, wheel colliders and spawn references.");
+            Debug.LogError("MRK Racing: Generated scene verification failed. Check camera, light, HUD, track, race progression, vehicle prefab, recovery/audio/brake-light components, wheel colliders and visual meshes, input link and spawn references.");
             EditorApplication.Exit(1);
             return;
         }
 
-        Debug.Log("MRK Racing: Fresh scene verified: camera, audio, light, landscape, mobile quality, HUD, track, race progression, vehicle prefab, four WheelColliders and spawn/camera references.");
+        Debug.Log("MRK Racing: Fresh scene verified: camera, audio, light, landscape, mobile quality, HUD, track, race progression, vehicle prefab, four WheelColliders and visual meshes, recovery/audio/brake lights, input link and spawn/camera references.");
         EditorApplication.Exit(0);
     }
 }
