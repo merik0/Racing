@@ -101,7 +101,8 @@ require_tokens("mobile quality settings",
     ("targetFrameRate", "antiAliasing", "NeverSleep"),
     "Mobile quality settings")
 require_tokens("vehicle spawner",
-    ("SpawnVehicle", "vehiclePrefab", "VehicleController", "DriveInputAggregator",
+    ("SpawnVehicle", "ValidateVehicle", "vehiclePrefab", "VehicleController", "DriveInputAggregator",
+     "Rigidbody", "frontLeft", "frontRight", "rearLeft", "rearRight",
      "followCamera.target", "Duplicate spawn was prevented"),
     "Vehicle spawn system")
 require_tokens("scene bootstrap",
