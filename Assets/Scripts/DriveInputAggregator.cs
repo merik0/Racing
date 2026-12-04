@@ -2,25 +2,29 @@ using UnityEngine;
 
 public class DriveInputAggregator : MonoBehaviour
 {
-    public float Steering { get; private set; }
-    public float Throttle { get; private set; }
-    public float Brake { get; private set; }
+    public VehicleController vehicle;
+    bool left, right, throttle, brake;
 
-    private float steerInput;
-    private float throttleInput;
-    private float brakeInput;
-
-    public void SetSteering(float value) => steerInput = Mathf.Clamp(value, -1f, 1f);
-    public void SetThrottle(float value) => throttleInput = Mathf.Clamp01(value);
-    public void SetBrake(float value) => brakeInput = Mathf.Clamp01(value);
-
-    private void LateUpdate()
+    public void SetButton(HoldDriveInput.InputType type, bool pressed)
     {
-        Steering = steerInput;
-        Throttle = throttleInput;
-        Brake = brakeInput;
-        steerInput = 0f;
-        throttleInput = 0f;
-        brakeInput = 0f;
+        switch (type)
+        {
+            case HoldDriveInput.InputType.Left: left = pressed; break;
+            case HoldDriveInput.InputType.Right: right = pressed; break;
+            case HoldDriveInput.InputType.Throttle: throttle = pressed; break;
+            case HoldDriveInput.InputType.Brake: brake = pressed; break;
+        }
+    }
+
+    void Awake()
+    {
+        if (!vehicle) vehicle = GetComponent<VehicleController>();
+    }
+
+    void Update()
+    {
+        if (vehicle)
+            vehicle.SetInput((right ? 1f : 0f) - (left ? 1f : 0f),
+                throttle ? 1f : 0f, brake ? 1f : 0f);
     }
 }
