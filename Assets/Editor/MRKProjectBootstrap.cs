@@ -6,14 +6,46 @@ using UnityEngine.SceneManagement;
 public static class MRKProjectBootstrap
 {
     private const string SceneFolder = "Assets/Scenes";
-    private const string ScenePath = SceneFolder + "/MRK_Main.unity";
+    public const string ScenePath = SceneFolder + "/MRK_Main.unity";
 
     [MenuItem("MRK Racing/Create Base Scene")]
     public static void CreateBaseScene()
     {
-        if (!AssetDatabase.IsValidFolder(SceneFolder))
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            return;
+
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null &&
+            !EditorUtility.DisplayDialog(
+                "MRK Racing",
+                "MRK_Main sahnesi zaten var. Yeniden oluşturulsun mu?",
+                "Yeniden oluştur",
+                "Vazgeç"))
+            return;
+
+        if (!CreateBaseSceneInternal())
+            Debug.LogError("MRK Racing: Base scene creation failed. See the earlier Console error.");
+    }
+
+    // Called by CI after deleting any previous output, so a stale scene cannot pass validation.
+    public static bool CreateBaseSceneForValidation()
+    {
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null &&
+            !AssetDatabase.DeleteAsset(ScenePath))
         {
-            AssetDatabase.CreateFolder("Assets", "Scenes");
+            Debug.LogError("MRK Racing: Could not remove the previous generated scene.");
+            return false;
+        }
+
+        return CreateBaseSceneInternal();
+    }
+
+    private static bool CreateBaseSceneInternal()
+    {
+        if (!AssetDatabase.IsValidFolder(SceneFolder) &&
+            !AssetDatabase.CreateFolder("Assets", "Scenes").StartsWith("Assets/"))
+        {
+            Debug.LogError("MRK Racing: Could not create Assets/Scenes.");
+            return false;
         }
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -44,7 +76,7 @@ public static class MRKProjectBootstrap
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
         {
             Debug.LogError("MRK Racing: Could not save the base scene.");
-            return;
+            return false;
         }
 
         EditorBuildSettings.scenes = new[]
@@ -53,6 +85,16 @@ public static class MRKProjectBootstrap
         };
 
         AssetDatabase.SaveAssets();
-        Debug.Log("MRK Racing: Base scene created with camera, light and mobile runtime settings; added to Build Settings. No track or vehicle assets were added.");
+        var savedScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+        if (savedScene == null || EditorBuildSettings.scenes.Length != 1 ||
+            EditorBuildSettings.scenes[0].path != ScenePath ||
+            !EditorBuildSettings.scenes[0].enabled)
+        {
+            Debug.LogError("MRK Racing: Saved scene or Build Settings verification failed.");
+            return false;
+        }
+
+        Debug.Log("MRK Racing: Base scene created and verified with camera, light and mobile runtime settings. No track or vehicle assets were added.");
+        return true;
     }
 }
