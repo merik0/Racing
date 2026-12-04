@@ -26,6 +26,9 @@ jobs:
         with:
           lfs: true
 
+      - name: Run license-free project validation
+        run: python3 Tools/validate_project.py
+
       - name: Check Unity license configuration
         id: license
         shell: bash
@@ -35,12 +38,12 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         run: |
-          if [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && { [ -n "$UNITY_LICENSE" ] || [ -n "$UNITY_SERIAL" ]; }; then
+          if [ -n "$UNITY_LICENSE" ] || { [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && [ -n "$UNITY_SERIAL" ]; }; then
             echo "available=true" >> "$GITHUB_OUTPUT"
-            echo "Unity activation credentials are configured."
+            echo "Unity license configuration is present."
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Configure UNITY_EMAIL and UNITY_PASSWORD plus either UNITY_LICENSE (license file) or UNITY_SERIAL (professional serial) in repository Actions secrets. Unity tests will be skipped."
+            echo "::notice::For a Personal license, configure UNITY_LICENSE with the activated .ulf file. For a Pro license, configure UNITY_EMAIL, UNITY_PASSWORD and UNITY_SERIAL. Unity Editor tests will be skipped until then."
           fi
 
       - name: Run Unity Test Runner
