@@ -42,6 +42,16 @@ jobs:
             echo "::notice::Unity tests require UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD repository secrets. The test runner will be skipped safely."
           fi
 
+      - name: Activate Unity
+        if: steps.license.outputs.available == 'true'
+        uses: game-ci/unity-activate@v2.0.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.0.68f1
+
       - name: Run Unity Test Runner
         if: steps.license.outputs.available == 'true'
         uses: game-ci/unity-test-runner@v4
