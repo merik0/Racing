@@ -73,8 +73,13 @@ public static class MRKProjectBootstrap
         runtimeSettings.AddComponent<LandscapeBootstrap>();
         runtimeSettings.AddComponent<MobileQualitySettings>();
 
+        var trackObject = new GameObject("MRK Procedural Track");
+        trackObject.AddComponent<ProceduralTrack>();
+
         var vehicleSpawnPoint = new GameObject("Vehicle Spawn Point");
-        vehicleSpawnPoint.transform.position = new Vector3(0f, 0.5f, 0f);
+        // The first circuit segment is at +X and travels toward +Z.
+        vehicleSpawnPoint.transform.position = new Vector3(78f, 0.5f, 0f);
+        vehicleSpawnPoint.transform.rotation = Quaternion.identity;
         vehicleSpawnPoint.AddComponent<VehicleSpawner>();
 
         EditorSceneManager.MarkSceneDirty(scene);
@@ -99,7 +104,7 @@ public static class MRKProjectBootstrap
             return false;
         }
 
-        Debug.Log("MRK Racing: Base scene created and verified with camera, follow-camera component, light, mobile runtime settings and vehicle spawn point. Vehicle prefab and track assets still need assignment.");
+        Debug.Log("MRK Racing: Base scene created and verified with camera, follow-camera component, light, mobile runtime settings, procedural circuit and vehicle spawn point. A vehicle prefab still needs assignment.");
         return true;
     }
 }
