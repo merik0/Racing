@@ -119,10 +119,32 @@ public class RaceUIBootstrap : MonoBehaviour
         Text title = CreateText("Pause Title", new Vector2(0.39f, 0.62f), new Vector2(0.61f, 0.72f),
             42f, TextAnchor.MiddleCenter);
         title.text = "PAUSED";
+        title.transform.SetParent(pausePanel.transform, false);
+        RectTransform titleRect = title.GetComponent<RectTransform>();
+        titleRect.anchorMin = new Vector2(0.1f, 0.72f);
+        titleRect.anchorMax = new Vector2(0.9f, 0.92f);
+        titleRect.offsetMin = Vector2.zero;
+        titleRect.offsetMax = Vector2.zero;
 
         CreateMenuButton("RESUME", new Vector2(0.40f, 0.48f), new Vector2(0.60f, 0.59f), TogglePause);
         CreateMenuButton("RESTART", new Vector2(0.40f, 0.33f), new Vector2(0.60f, 0.44f), RestartRace);
+        SetPauseButtonLayout("RESUME Button", new Vector2(0.18f, 0.43f), new Vector2(0.82f, 0.63f));
+        SetPauseButtonLayout("RESTART Button", new Vector2(0.18f, 0.16f), new Vector2(0.82f, 0.36f));
         pausePanel.SetActive(false);
+    }
+
+    private void SetPauseButtonLayout(string objectName, Vector2 anchorMin, Vector2 anchorMax)
+    {
+        Transform buttonTransform = canvasRoot.Find(objectName);
+        if (!buttonTransform || !pausePanel)
+            return;
+
+        buttonTransform.SetParent(pausePanel.transform, false);
+        RectTransform rect = buttonTransform.GetComponent<RectTransform>();
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
     }
 
     private void CreateMenuButton(string label, Vector2 anchorMin, Vector2 anchorMax, UnityEngine.Events.UnityAction action)
