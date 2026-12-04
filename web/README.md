@@ -2,8 +2,12 @@
 
 A Unity-independent Three.js racing prototype in this folder.
 
-## Run
+## Run and test on a phone
 Serve this folder with GitHub Pages or another static web server. A modern WebGL-capable browser and internet access are required for Three.js, the car model, HDRI and texture downloads.
+
+For a quick phone test, open the deployed GitHub Pages site in Chrome, rotate the phone to landscape, wait for the scene to load, then hold GAZ to accelerate. Use the left/right arrows to steer, FREN to slow down, drag on the open scene to orbit the chase camera, and pinch to zoom. CAM resets the camera; pause opens resume/restart.
+
+This is the browser prototype only. It is not the Unity project and does not produce an Android APK. Actual phone rendering, asset downloads, touch behavior and performance still need to be checked on-device.
 
 ## Controls
 - Mobile: touch steering, gas and brake buttons; drag to orbit the chase camera; pinch to zoom.
