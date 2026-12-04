@@ -1,8 +1,8 @@
-# MRK Racing — Unity Android Racing Project
+# MRK Racing — Android Project + Browser Prototype
 
 MRK Racing is an original mobile racing game project targeting Android landscape.
 
-## Current development status
+## Unity-independent browser prototype\nA separate Three.js browser demo is being developed in [`web/`](web/). It has a mobile HUD, touch steering/gas/brake, chase camera controls, an oval circuit, lap/time display, pause/restart, and a CC0 Kenney race-car model loaded from its public source. It does not require Unity to run, but it does require a modern browser and internet access for Three.js and the remote model.\n\n- [Browser demo source](web/index.html)\n- [Browser demo notes and controls](web/README.md)\n- GitHub Actions checks the browser JavaScript and deploys `web/` to GitHub Pages. The first deployment may require Pages to be enabled for this repository in its Settings.\n\nThis browser prototype is separate from the Unity Android project; it is not an APK yet.\n\n## Current Unity development status
 This repository contains the first Unity C# gameplay foundation and a license-free repository structure check:
 - WheelCollider-based vehicle controller
 - Hold-to-drive touch controls (left, right, throttle, brake)
