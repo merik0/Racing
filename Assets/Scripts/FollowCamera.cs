@@ -81,6 +81,14 @@ public class FollowCamera : MonoBehaviour
         }
     }
 
+    public void ResetCamera()
+    {
+        yaw = 0f;
+        pitch = Mathf.Clamp(15f, minPitch, maxPitch);
+        distance = Mathf.Clamp(7f, minDistance, maxDistance);
+        orbitFingerId = -1;
+    }
+
     private bool TryFindTarget()
     {
         VehicleController vehicle = Object.FindFirstObjectByType<VehicleController>();
