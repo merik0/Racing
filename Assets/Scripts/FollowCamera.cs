@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class FollowCamera : MonoBehaviour
 {
@@ -11,34 +12,63 @@ public class FollowCamera : MonoBehaviour
     public float distance = 7f;
     public float minDistance = 4f;
     public float maxDistance = 11f;
-    private float yaw;
-    private float pitch = 15f;
-    private Vector2 lastTouch;
 
-    private void LateUpdate()
+    float yaw;
+    float pitch = 15f;
+    int orbitFingerId = -1;
+
+    void LateUpdate()
     {
         if (!target) return;
+
         if (Input.touchCount == 1)
         {
-            Touch t = Input.GetTouch(0);
-            if (t.phase == TouchPhase.Moved)
+            Touch touch = Input.GetTouch(0);
+
+            if (touch.phase == TouchPhase.Began)
             {
-                yaw += t.deltaPosition.x * rotationSpeed;
-                pitch = Mathf.Clamp(pitch - t.deltaPosition.y * rotationSpeed, minPitch, maxPitch);
+                // Do not steal touches that begin on steering or pedal UI.
+                bool beganOverUI = EventSystem.current != null &&
+                                   EventSystem.current.IsPointerOverGameObject(touch.fingerId);
+                orbitFingerId = beganOverUI ? -1 : touch.fingerId;
+            }
+            else if (touch.phase == TouchPhase.Moved && orbitFingerId == touch.fingerId)
+            {
+                yaw += touch.deltaPosition.x * rotationSpeed;
+                pitch = Mathf.Clamp(pitch - touch.deltaPosition.y * rotationSpeed, minPitch, maxPitch);
+            }
+            else if ((touch.phase == TouchPhase.Ended || touch.phase == TouchPhase.Canceled) &&
+                     orbitFingerId == touch.fingerId)
+            {
+                orbitFingerId = -1;
             }
         }
         else if (Input.touchCount == 2)
         {
-            Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
-            Vector2 aPrev = a.position - a.deltaPosition;
-            Vector2 bPrev = b.position - b.deltaPosition;
-            float oldGap = Vector2.Distance(aPrev, bPrev);
+            orbitFingerId = -1;
+            Touch a = Input.GetTouch(0);
+            Touch b = Input.GetTouch(1);
+            Vector2 aPrevious = a.position - a.deltaPosition;
+            Vector2 bPrevious = b.position - b.deltaPosition;
+            float oldGap = Vector2.Distance(aPrevious, bPrevious);
             float newGap = Vector2.Distance(a.position, b.position);
             distance = Mathf.Clamp(distance - (newGap - oldGap) * 0.01f, minDistance, maxDistance);
         }
-        Quaternion rot = Quaternion.Euler(pitch, target.eulerAngles.y + yaw, 0f);
-        Vector3 desired = target.position + rot * new Vector3(0f, offset.y, -distance);
-        transform.position = Vector3.Lerp(transform.position, desired, followSpeed * Time.deltaTime);
-        transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(target.position + Vector3.up * 1.2f - transform.position), followSpeed * Time.deltaTime);
+        else
+        {
+            orbitFingerId = -1;
+        }
+
+        Quaternion rotation = Quaternion.Euler(pitch, target.eulerAngles.y + yaw, 0f);
+        Vector3 desiredPosition = target.position + rotation * new Vector3(0f, offset.y, -distance);
+        transform.position = Vector3.Lerp(transform.position, desiredPosition, followSpeed * Time.deltaTime);
+
+        Vector3 lookTarget = target.position + Vector3.up * 1.2f;
+        Vector3 lookDirection = lookTarget - transform.position;
+        if (lookDirection.sqrMagnitude > 0.001f)
+        {
+            Quaternion desiredRotation = Quaternion.LookRotation(lookDirection);
+            transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation, followSpeed * Time.deltaTime);
+        }
     }
 }
