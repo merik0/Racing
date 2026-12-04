@@ -1,25 +1,36 @@
 # MRK Racing — Browser Edition
 
-This is a Unity-independent browser prototype in `web/`. It uses Three.js and a CC0 Khronos Car Concept GLB model and Poly Haven PBR asphalt textures loaded from the original public repository.
+A Unity-independent Three.js racing prototype in this folder.
 
 ## Run
-Open `web/index.html` through a static web server (GitHub Pages works once Pages is enabled). The browser needs internet access for the Three.js modules and the GLB model.
+Serve this folder with GitHub Pages or another static web server. A modern WebGL-capable browser and internet access are required for Three.js, the car model, HDRI and texture downloads.
 
 ## Controls
-- Mobile: on-screen steering, gas and brake; drag the scene to orbit the chase camera.
+- Mobile: touch steering, gas and brake buttons; drag to orbit the chase camera; pinch to zoom.
 - Desktop: WASD or arrow keys; drag to orbit; mouse wheel to zoom.
 - CAM resets the camera. Pause menu includes resume and restart.
 
-## 3D car asset and license
-The browser prototype loads `race.glb` from the Kenney Car Kit repository:
-https://github.com/Arslan12216775/kenney_car-kit
+## Visual assets and licenses
 
-The repository's `License.txt` identifies the Car Kit as **CC0 1.0**. Kenney states the assets may be used for personal, educational and commercial purposes. Attribution is not required; this project credits Kenney as a courtesy.
-- Model: `Models/GLB format/race.glb`
-- Creator: Kenney — https://www.kenney.nl
-- License: CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+### Vehicle
+- Asset: Car Concept GLB
+- Creator: Eric Chadwick; owner: Darmstadt Graphics Group GmbH
+- Official source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+- Direct GLB: https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb
+- License: CC BY 4.0. Attribution is required: https://creativecommons.org/licenses/by/4.0/
+- The source model began as a public-domain concept-car model by Unity Fan and was optimized and converted by the Khronos sample-assets contributors.
 
-If the remote model cannot load, the demo uses a procedural placeholder car.
+### Track surface
+- Asset: Asphalt 01 PBR texture set (diffuse, normal, roughness and ambient occlusion)
+- Publisher: Poly Haven — https://polyhaven.com/a/asphalt_01
+- License: CC0 1.0 — https://polyhaven.com/license
+- Public mirror: https://github.com/pocketagent98-ai/realistic-racing-pack/tree/main/assets/pbr_materials/asphalt_01
 
-## Notes
-This is a separate browser prototype, not an APK and not a Unity build. The driving and lap logic are early prototype mechanics and still need browser/device testing.
+### Environment lighting
+- Asset: Studio Small 09 HDRI
+- Publisher: Poly Haven
+- License: CC0 1.0 — https://polyhaven.com/license
+- Source: https://polyhaven.com/a/studio_small_09
+
+## Current status
+This is a separate browser prototype, not a Unity build or Android APK. GitHub Actions checks JavaScript syntax and required asset references. Real rendering, controls, performance and model orientation still require testing in a browser on the target phone.
