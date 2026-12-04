@@ -35,19 +35,31 @@ jobs:
       UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
       UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
       UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           lfs: true
 
+      - name: Check Unity license configuration
+        id: license
+        shell: bash
+        run: |
+          if [ -n "$UNITY_LICENSE" ] || { [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && [ -n "$UNITY_SERIAL" ]; }; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Validate with Unity 6
-        if: env.UNITY_LICENSE != '' && env.UNITY_EMAIL != '' && env.UNITY_PASSWORD != ''
+        if: steps.license.outputs.available == 'true'
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
           unityVersion: auto
           targetPlatform: Android
@@ -55,7 +67,7 @@ jobs:
           manualExit: true
 
       - name: Commit generated base scene
-        if: success() && env.UNITY_LICENSE != '' && env.UNITY_EMAIL != '' && env.UNITY_PASSWORD != ''
+        if: success() && steps.license.outputs.available == 'true'
         run: |
           if [ -f Assets/Scenes/MRK_Main.unity ]; then
             git config user.name "github-actions[bot]"
@@ -70,8 +82,8 @@ jobs:
           fi
 
       - name: Explain license setup
-        if: env.UNITY_LICENSE == '' || env.UNITY_EMAIL == '' || env.UNITY_PASSWORD == ''
+        if: steps.license.outputs.available != 'true'
         run: |
-          echo "Unity validation was not started because one or more required GitHub Actions secrets are missing."
-          echo "Required secrets: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD."
+          echo "Unity validation was not started because Unity license secrets are missing."
+          echo "Personal license: UNITY_LICENSE (.ulf file). Pro license: UNITY_EMAIL, UNITY_PASSWORD and UNITY_SERIAL."
           echo "Never put license contents, account email, or passwords in repository files or chat."
