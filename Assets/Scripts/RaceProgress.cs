@@ -11,6 +11,7 @@ public class RaceProgress : MonoBehaviour
     private int completedLaps;
     private float raceTime;
     private bool raceFinished;
+    private bool raceStarted;
 
     public int CompletedLaps => completedLaps;
     public int TotalLaps => totalLaps;
@@ -24,13 +25,19 @@ public class RaceProgress : MonoBehaviour
 
     private void Update()
     {
-        if (!raceFinished)
+        if (!raceFinished && !raceStarted && Object.FindFirstObjectByType<VehicleController>())
+            raceStarted = true;
+
+        if (raceStarted && !raceFinished)
             raceTime += Time.deltaTime;
     }
 
     public void RegisterCheckpoint(int checkpointIndex, bool finishLine)
     {
         if (raceFinished)
+            return;
+
+        if (!raceStarted)
             return;
 
         if (!finishLine)
