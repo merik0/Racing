@@ -16,6 +16,8 @@ public class RaceProgress : MonoBehaviour
     public int TotalLaps => totalLaps;
     public float RaceTime => raceTime;
     public bool RaceFinished => raceFinished;
+    public int CurrentLap => Mathf.Min(completedLaps + 1, Mathf.Max(1, totalLaps));
+    public int NextCheckpointIndex => nextCheckpoint;
 
     private void Update()
     {
