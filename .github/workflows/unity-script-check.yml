@@ -12,7 +12,7 @@ on:
       - ".github/workflows/unity-script-check.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -40,6 +40,21 @@ jobs:
           targetPlatform: Android
           buildMethod: MRKProjectValidation.ValidateScripts
           manualExit: true
+
+      - name: Commit generated base scene
+        if: success() && env.UNITY_LICENSE != '' && env.UNITY_EMAIL != '' && env.UNITY_PASSWORD != ''
+        run: |
+          if [ -f Assets/Scenes/MRK_Main.unity ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Assets/Scenes/MRK_Main.unity ProjectSettings/EditorBuildSettings.asset
+            if ! git diff --cached --quiet; then
+              git commit -m "Generate Unity base scene"
+              git push
+            fi
+          else
+            echo "Base scene was not generated; nothing to commit."
+          fi
 
       - name: Explain license setup
         if: env.UNITY_LICENSE == '' || env.UNITY_EMAIL == '' || env.UNITY_PASSWORD == ''
