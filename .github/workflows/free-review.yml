@@ -1,0 +1,56 @@
+name: Free code review and validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "Assets/**"
+      - "Packages/**"
+      - "ProjectSettings/**"
+      - "Tools/**"
+      - "web/**"
+      - ".github/workflows/free-review.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: free-review-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unity-project-check:
+    name: Free Unity project structure checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Validate Unity project structure and gameplay scripts
+        run: python3 Tools/validate_project.py
+      - name: Validate package manifest JSON
+        run: python3 -m json.tool Packages/manifest.json > /dev/null
+
+  browser-game-check:
+    name: Free browser game checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check browser game JavaScript syntax
+        run: node --check web/game.js
+      - name: Check required browser files
+        run: |
+          test -s web/index.html
+          test -s web/style.css
+          test -s web/game.js
