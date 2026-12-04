@@ -89,9 +89,9 @@ require_tokens("drive input aggregator",
     ("SetButton", "OnApplicationFocus", "OnApplicationPause", "ClearInput"),
     "Mobile input safety")
 require_tokens("hold input",
-    ("IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler"),
+    ("IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler", "FindFirstObjectByType", "SetHeld"),
     "Mobile hold controls")
-require_tokens("race HUD", ("TMP_Text", "SpeedKph"), "Race HUD")
+require_tokens("race HUD", ("TMP_Text", "SpeedKph", "FindFirstObjectByType", "WAITING FOR VEHICLE"), "Race HUD")
 require_tokens("landscape bootstrap",
     ("LandscapeLeft", "autorotateToLandscapeRight", "autorotateToPortrait = false"),
     "Landscape settings")
