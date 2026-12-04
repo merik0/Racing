@@ -36,9 +36,9 @@ makeRing(RX-ROAD/2,RZ-ROAD/2,RX+ROAD/2,RZ+ROAD/2,0,asphalt);
 makeRing(RX-ROAD/2+0.35,RZ-ROAD/2+0.35,RX-ROAD/2+0.62,RZ-ROAD/2+0.62,.035,curbWhite);
 makeRing(RX+ROAD/2-0.62,RZ+ROAD/2-0.62,RX+ROAD/2-0.35,RZ+ROAD/2-0.35,.035,curbRed);
 // Repeated red/white kerbs and dashed lane markers.
-for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2;const p=ovalPoint(a,0);const next=ovalPoint(a+.006,0);const tangent=next.clone().sub(p).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.16),mat(0xd7d7c8));dash.position.copy(p);dash.y=.045;dash.rotation.y=-Math.atan2(tangent.z,tangent.x);scene.add(dash)}
+for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2;const p=ovalPoint(a,0);const next=ovalPoint(a+.006,0);const tangent=next.clone().sub(p).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.16),mat(0xd7d7c8));dash.position.copy(p);dash.position.y=.045;dash.rotation.y=-Math.atan2(tangent.z,tangent.x);scene.add(dash)}
 // Guardrails around the outside, with regularly spaced supports.
-for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,p=ovalPoint(a,ROAD/2+3.1);const q=ovalPoint(a+.025,ROAD/2+3.1);const d=q.distanceTo(p);const post=new THREE.Mesh(new THREE.BoxGeometry(.28,1.35,.28),rail);post.position.copy(p);post.y=.7;post.castShadow=true;scene.add(post);if(i%2===0){const beam=new THREE.Mesh(new THREE.BoxGeometry(d*1.25,.28,.2),rail);beam.position.copy(p).add(new THREE.Vector3(0,1.1,0));beam.rotation.y=-Math.atan2(q.z-p.z,q.x-p.x);scene.add(beam)}}
+for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,p=ovalPoint(a,ROAD/2+3.1);const q=ovalPoint(a+.025,ROAD/2+3.1);const d=q.distanceTo(p);const post=new THREE.Mesh(new THREE.BoxGeometry(.28,1.35,.28),rail);post.position.copy(p);post.position.y=.7;post.castShadow=true;scene.add(post);if(i%2===0){const beam=new THREE.Mesh(new THREE.BoxGeometry(d*1.25,.28,.2),rail);beam.position.copy(p).add(new THREE.Vector3(0,1.1,0));beam.rotation.y=-Math.atan2(q.z-p.z,q.x-p.x);scene.add(beam)}}
 // Low-poly trees and distant hills.
 const trunkMat=mat(0x60432b),leafMat=mat(0x234b2d);
 for(let i=0;i<46;i++){const a=i/46*Math.PI*2+.07;const p=ovalPoint(a,ROAD/2+13+(i%3)*2);const h=3.2+(i%4)*.35;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,h*.55,7),trunkMat);trunk.position.set(p.x,h*.28,p.z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8+(i%3)*.22,1),leafMat);crown.position.set(p.x,h*.8,p.z);crown.scale.y=1.2;crown.castShadow=true;scene.add(crown)}
@@ -76,9 +76,9 @@ addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.lef
 addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=false;if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=false;if(e.code==='ArrowUp'||e.code==='KeyW')keys.gas=false;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')keys.brake=false});
 document.querySelector('#pause').onclick=()=>{running=false;document.querySelector('#pause-screen').classList.remove('hidden')};
 document.querySelector('#resume').onclick=()=>{running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden')};
-document.querySelector('#restart').onclick=()=>{speed=0;lap=1;elapsed=0;yaw=Math.PI/2;carRoot.position.set(RX,0,0);running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden');document.querySelector('#message').textContent='START LINE'};
+document.querySelector('#restart').onclick=()=>{speed=0;lap=1;elapsed=0;yaw=Math.PI/2;carRoot.position.set(RX,0,0);yaw=0;running=true;last=performance.now();document.querySelector('#pause-screen').classList.add('hidden');document.querySelector('#message').textContent='START LINE'};
 document.querySelector('#camera').onclick=()=>{orbit=0;pitch=.24;camDistance=10};
-carRoot.position.set(RX,0,0);
+carRoot.position.set(RX,0,0);yaw=0;
 let drag=null;
 renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientY>innerHeight*.35)drag={x:e.clientX,y:e.clientY,id:e.pointerId}});
 renderer.domElement.addEventListener('pointermove',e=>{if(drag&&drag.id===e.pointerId){orbit-=(e.clientX-drag.x)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.002,-.05,.65);drag.x=e.clientX;drag.y=e.clientY}});
