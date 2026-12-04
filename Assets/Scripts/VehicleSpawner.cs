@@ -46,16 +46,16 @@ public class VehicleSpawner : MonoBehaviour
 
         Transform point = spawnPoint ? spawnPoint : transform;
         GameObject instance = Instantiate(vehiclePrefab, point.position, point.rotation);
-        VehicleController controller = instance.GetComponent<VehicleController>();
-        DriveInputAggregator input = instance.GetComponent<DriveInputAggregator>();
 
-        if (!controller || !input)
+        if (!ValidateVehicle(instance, out string reason))
         {
-            Debug.LogError("MRK Racing: Vehicle prefab must have VehicleController and DriveInputAggregator on its root object.", instance);
+            Debug.LogError("MRK Racing: Vehicle prefab validation failed: " + reason, instance);
             Destroy(instance);
             return null;
         }
 
+        VehicleController controller = instance.GetComponent<VehicleController>();
+        DriveInputAggregator input = instance.GetComponent<DriveInputAggregator>();
         input.vehicle = controller;
 
         if (!followCamera)
@@ -65,7 +65,49 @@ public class VehicleSpawner : MonoBehaviour
             followCamera.target = controller.transform;
 
         SpawnedVehicle = instance;
-        Debug.Log("MRK Racing: Vehicle prefab spawned and mobile input/camera references connected.", instance);
+        Debug.Log("MRK Racing: Vehicle prefab passed physics checks; mobile input and camera references connected.", instance);
         return instance;
+    }
+
+    private bool ValidateVehicle(GameObject instance, out string reason)
+    {
+        if (!instance)
+        {
+            reason = "Instantiated vehicle object is missing.";
+            return false;
+        }
+
+        VehicleController controller = instance.GetComponent<VehicleController>();
+        if (!controller)
+        {
+            reason = "VehicleController must be on the prefab root.";
+            return false;
+        }
+
+        if (!instance.GetComponent<Rigidbody>())
+        {
+            reason = "A Rigidbody is required on the prefab root.";
+            return false;
+        }
+
+        if (!instance.GetComponent<DriveInputAggregator>())
+        {
+            reason = "DriveInputAggregator must be on the prefab root.";
+            return false;
+        }
+
+        if (!controller.frontLeft || !controller.frontRight ||
+            !controller.rearLeft || !controller.rearRight)
+        {
+            reason = "Assign all four WheelColliders (frontLeft, frontRight, rearLeft, rearRight).";
+            return false;
+        }
+
+        if (!controller.frontLeftMesh || !controller.frontRightMesh ||
+            !controller.rearLeftMesh || !controller.rearRightMesh)
+            Debug.LogWarning("MRK Racing: One or more visible wheel meshes are not assigned; wheel visuals may not animate.", instance);
+
+        reason = string.Empty;
+        return true;
     }
 }
