@@ -190,7 +190,7 @@ public class RaceUIBootstrap : MonoBehaviour
         labelRect.offsetMin = Vector2.zero;
         labelRect.offsetMax = Vector2.zero;
         Text text = labelObject.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.text = label;
         text.fontSize = 27;
         text.fontStyle = FontStyle.Bold;
@@ -263,7 +263,7 @@ public class RaceUIBootstrap : MonoBehaviour
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
         Text text = textObject.GetComponent<Text>();
-        text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.fontSize = fontSize;
         text.color = Color.white;
         text.alignment = alignment;
@@ -309,7 +309,7 @@ public class RaceUIBootstrap : MonoBehaviour
         captionRect.offsetMin = Vector2.zero;
         captionRect.offsetMax = Vector2.zero;
         Text caption = captionObject.GetComponent<Text>();
-        caption.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        caption.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         caption.text = label;
         caption.fontSize = 24f;
         caption.fontStyle = FontStyle.Bold;
