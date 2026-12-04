@@ -21,6 +21,7 @@ public class FollowCamera : MonoBehaviour
     private float yaw;
     private float pitch = 15f;
     private int orbitFingerId = -1;
+    private readonly RaycastHit[] cameraHits = new RaycastHit[16];
 
     private void Awake()
     {
@@ -39,12 +40,35 @@ public class FollowCamera : MonoBehaviour
         Vector3 castVector = desiredPosition - lookTarget;
         float castDistance = castVector.magnitude;
 
-        if (castDistance > 0.01f &&
-            Physics.SphereCast(lookTarget, collisionRadius, castVector / castDistance,
-                out RaycastHit hit, castDistance, collisionLayers, QueryTriggerInteraction.Ignore))
+        if (castDistance > 0.01f)
         {
-            float safeDistance = Mathf.Max(0.35f, hit.distance - collisionPadding);
-            desiredPosition = lookTarget + castVector.normalized * safeDistance;
+            // Ignore the vehicle's own colliders. The cast begins close to the
+            // car, so a normal SphereCast can otherwise hit the chassis/wheels
+            // and pull the camera almost inside the vehicle.
+            int hitCount = Physics.SphereCastNonAlloc(
+                lookTarget, collisionRadius, castVector / castDistance,
+                cameraHits, castDistance, collisionLayers, QueryTriggerInteraction.Ignore);
+
+            float nearestObstacle = castDistance;
+            bool foundObstacle = false;
+            for (int i = 0; i < hitCount; i++)
+            {
+                Transform hitTransform = cameraHits[i].transform;
+                if (!hitTransform || hitTransform == target || hitTransform.IsChildOf(target))
+                    continue;
+
+                if (cameraHits[i].distance < nearestObstacle)
+                {
+                    nearestObstacle = cameraHits[i].distance;
+                    foundObstacle = true;
+                }
+            }
+
+            if (foundObstacle)
+            {
+                float safeDistance = Mathf.Max(0.35f, nearestObstacle - collisionPadding);
+                desiredPosition = lookTarget + castVector.normalized * safeDistance;
+            }
         }
 
         float blend = 1f - Mathf.Exp(-followSpeed * Time.deltaTime);
