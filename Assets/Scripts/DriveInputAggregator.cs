@@ -13,6 +13,8 @@ public class DriveInputAggregator : MonoBehaviour
     private bool throttle;
     private bool brake;
 
+    public float ThrottleInput => throttle ? 1f : 0f;
+
     public void SetButton(HoldDriveInput.InputType type, bool pressed)
     {
         switch (type)
