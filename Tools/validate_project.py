@@ -20,8 +20,13 @@ manifest_file = require_file("Packages/manifest.json")
 vehicle_file = require_file("Assets/Scripts/VehicleController.cs")
 camera_file = require_file("Assets/Scripts/FollowCamera.cs")
 input_file = require_file("Assets/Scripts/DriveInputAggregator.cs")
+hold_input_file = require_file("Assets/Scripts/HoldDriveInput.cs")
+hud_file = require_file("Assets/Scripts/RaceHUD.cs")
+landscape_file = require_file("Assets/Scripts/LandscapeBootstrap.cs")
+quality_file = require_file("Assets/Scripts/MobileQualitySettings.cs")
 bootstrap_file = require_file("Assets/Editor/MRKProjectBootstrap.cs")
 validation_file = require_file("Assets/Editor/MRKProjectValidation.cs")
+editor_tools_file = require_file("Assets/Editor/MRKProjectTools.cs")
 
 if version_file:
     version_text = version_file.read_text(encoding="utf-8")
@@ -42,27 +47,63 @@ if manifest_file:
     except (json.JSONDecodeError, OSError) as exc:
         errors.append(f"Packages/manifest.json is invalid: {exc}")
 
-editor_tools_file = require_file("Assets/Editor/MRKProjectTools.cs")
+source_files = {
+    "vehicle controller": vehicle_file,
+    "follow camera": camera_file,
+    "drive input aggregator": input_file,
+    "hold input": hold_input_file,
+    "race HUD": hud_file,
+    "landscape bootstrap": landscape_file,
+    "mobile quality settings": quality_file,
+    "scene bootstrap": bootstrap_file,
+    "Unity validation entry point": validation_file,
+    "editor tools": editor_tools_file,
+}
 
-for path in (vehicle_file, camera_file, input_file, bootstrap_file, validation_file, editor_tools_file):
-    if path:
-        source = path.read_text(encoding="utf-8")
-        if not re.search(r"\b(class|struct)\s+\w+", source):
-            errors.append(f"No C# class or struct declaration found in {path.relative_to(ROOT)}")
-        if source.count("{") != source.count("}"):
-            errors.append(f"Unbalanced braces in {path.relative_to(ROOT)}")
+sources = {}
+for label, path in source_files.items():
+    if not path:
+        continue
+    source = path.read_text(encoding="utf-8")
+    sources[label] = source
+    if not re.search(r"\b(class|struct)\s+\w+", source):
+        errors.append(f"No C# class or struct declaration found in {path.relative_to(ROOT)}")
+    if source.count("{") != source.count("}"):
+        errors.append(f"Unbalanced braces in {path.relative_to(ROOT)}")
 
-if bootstrap_file:
-    source = bootstrap_file.read_text(encoding="utf-8")
-    for required in ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "EditorBuildSettings.scenes"):
-        if required not in source:
-            errors.append(f"Base scene bootstrap is missing expected setup: {required}")
+def require_tokens(label, tokens, description):
+    source = sources.get(label)
+    if source is None:
+        return
+    for token in tokens:
+        if token not in source:
+            errors.append(f"{description} is missing expected code: {token}")
 
-if validation_file:
-    source = validation_file.read_text(encoding="utf-8")
-    for required in ("CreateBaseSceneForValidation", "EditorBuildSettings.scenes", "EditorApplication.Exit(1)"):
-        if required not in source:
-            errors.append(f"Unity validation entry point is missing expected check: {required}")
+require_tokens("vehicle controller",
+    ("FixedUpdate", "WheelCollider", "SetInput", "ApplyAntiRoll"),
+    "Vehicle controller")
+require_tokens("follow camera",
+    ("HandleTouchInput", "SphereCast", "minDistance", "maxDistance"),
+    "Follow camera")
+require_tokens("drive input aggregator",
+    ("SetButton", "OnApplicationFocus", "OnApplicationPause", "ClearInput"),
+    "Mobile input safety")
+require_tokens("hold input",
+    ("IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler"),
+    "Mobile hold controls")
+require_tokens("race HUD", ("TMP_Text", "SpeedKph"), "Race HUD")
+require_tokens("landscape bootstrap",
+    ("LandscapeLeft", "autorotateToLandscapeRight", "autorotateToPortrait = false"),
+    "Landscape settings")
+require_tokens("mobile quality settings",
+    ("targetFrameRate", "antiAliasing", "NeverSleep"),
+    "Mobile quality settings")
+require_tokens("scene bootstrap",
+    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "EditorBuildSettings.scenes"),
+    "Base scene bootstrap")
+require_tokens("Unity validation entry point",
+    ("CreateBaseSceneForValidation", "EditorBuildSettings.scenes", "EditorApplication.Exit(1)"),
+    "Unity validation entry point")
 
 if errors:
     print("MRK Racing structural validation FAILED:")
@@ -71,5 +112,5 @@ if errors:
     sys.exit(1)
 
 print("MRK Racing structural validation PASSED.")
-print("Unity version, package manifest, gameplay scripts, editor tools and base-scene verification references are present.")
+print("Unity version, packages, gameplay, mobile controls, camera and scene setup references are present.")
 print("Note: this check does not compile C# or replace a Unity Editor build.")
