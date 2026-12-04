@@ -78,9 +78,9 @@ public class RaceUIBootstrap : MonoBehaviour
         lapText = CreateText("Lap", new Vector2(0.42f, 0.96f), new Vector2(0.58f, 0.90f),
             30f, TextAnchor.MiddleCenter);
         timerText = CreateText("Timer", new Vector2(0.42f, 0.89f), new Vector2(0.58f, 0.83f),
-            26f, TextAlignmentOptions.Center);
+            26f, TextAnchor.MiddleCenter);
         statusText = CreateText("Race Status", new Vector2(0.38f, 0.78f), new Vector2(0.62f, 0.72f),
-            25f, TextAlignmentOptions.Center);
+            25f, TextAnchor.MiddleCenter);
         statusText.text = "WAITING FOR VEHICLE";
     }
 
