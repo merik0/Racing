@@ -22,9 +22,15 @@ public class FollowCamera : MonoBehaviour
     private float pitch = 15f;
     private int orbitFingerId = -1;
 
+    private void Awake()
+    {
+        TryFindTarget();
+    }
+
     private void LateUpdate()
     {
-        if (!target) return;
+        // The vehicle may be spawned after the scene has loaded.
+        if (!target && !TryFindTarget()) return;
         HandleTouchInput();
 
         Quaternion orbit = Quaternion.Euler(pitch, target.eulerAngles.y + yaw, 0f);
@@ -49,6 +55,14 @@ public class FollowCamera : MonoBehaviour
             Quaternion desiredRotation = Quaternion.LookRotation(lookDirection);
             transform.rotation = Quaternion.Slerp(transform.rotation, desiredRotation, blend);
         }
+    }
+
+    private bool TryFindTarget()
+    {
+        VehicleController vehicle = Object.FindFirstObjectByType<VehicleController>();
+        if (!vehicle) return false;
+        target = vehicle.transform;
+        return true;
     }
 
     private void HandleTouchInput()
