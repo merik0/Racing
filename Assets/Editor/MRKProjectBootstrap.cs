@@ -61,6 +61,7 @@ public static class MRKProjectBootstrap
         cameraObject.transform.position = new Vector3(0f, 5f, -10f);
         cameraObject.transform.rotation = Quaternion.Euler(20f, 0f, 0f);
         cameraObject.AddComponent<AudioListener>();
+        cameraObject.AddComponent<FollowCamera>();
 
         var lightObject = new GameObject("Directional Light");
         var light = lightObject.AddComponent<Light>();
@@ -94,7 +95,7 @@ public static class MRKProjectBootstrap
             return false;
         }
 
-        Debug.Log("MRK Racing: Base scene created and verified with camera, light and mobile runtime settings. No track or vehicle assets were added.");
+        Debug.Log("MRK Racing: Base scene created and verified with camera, follow-camera component, light and mobile runtime settings. No track or vehicle assets were added.");
         return true;
     }
 }
