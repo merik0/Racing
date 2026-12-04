@@ -107,7 +107,7 @@ require_tokens("mobile quality settings",
     ("targetFrameRate", "antiAliasing", "NeverSleep"),
     "Mobile quality settings")
 require_tokens("race progress",
-    ("RegisterCheckpoint", "completedLaps", "totalLaps", "raceFinished", "FormatTime"),
+    ("RegisterCheckpoint", "completedLaps", "totalLaps", "raceFinished", "FormatTime", "CurrentLap", "NextCheckpointIndex"),
     "Race lap progression")
 require_tokens("race checkpoint",
     ("OnTriggerEnter", "GetComponentInParent<VehicleController>", "RegisterCheckpoint", "isTrigger"),
