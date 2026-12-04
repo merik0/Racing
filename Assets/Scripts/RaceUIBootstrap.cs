@@ -63,6 +63,8 @@ public class RaceUIBootstrap : MonoBehaviour
             typeof(CanvasScaler), typeof(GraphicRaycaster));
         canvasRoot = canvasObject.transform;
         Canvas canvas = canvasObject.GetComponent<Canvas>();
+        if (!TMP_Settings.defaultFontAsset)
+            TMP_Settings.defaultFontAsset = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 20;
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
