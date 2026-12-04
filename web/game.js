@@ -118,6 +118,83 @@ for(let i=0;i<16;i++){
  const h=17+(i%4)*5;hill.position.set(p.x,h*.38,p.z);hill.scale.set(22,h,18);hill.receiveShadow=true;scene.add(hill);
 }
 
+
+/* MRK Racing environment pass: proper runoff, track furniture, spectators and paddock detail. */
+// Broad gravel runoff and a clean outer grass shoulder make the circuit read clearly.
+const gravelMat=mat(0x9a927f,1),edgeGrass=mat(0x527746,1),whiteLine=mat(0xf1f1e9,.8);
+makeRing(RX+ROAD/2+.7,RZ+ROAD/2+.7,RX+ROAD/2+9.8,RZ+ROAD/2+9.8,.012,gravelMat);
+makeRing(RX+ROAD/2+9.9,RZ+ROAD/2+9.9,RX+ROAD/2+11.2,RZ+ROAD/2+11.2,.018,edgeGrass);
+makeRing(RX-ROAD/2-.24,RZ-ROAD/2-.24,RX-ROAD/2-.05,RZ-ROAD/2-.05,.045,whiteLine);
+makeRing(RX+ROAD/2+.05,RZ+ROAD/2+.05,RX+ROAD/2+.24,RZ+ROAD/2+.24,.045,whiteLine);
+
+// Trackside sponsor panels, placed tangent to the circuit with alternating race colors.
+const boardWhite=mat(0xf2f3ed,.55),boardRed=mat(0xd52d2d,.55),boardDark=mat(0x18232d,.55);
+for(let i=0;i<28;i++){
+  const a=i/28*Math.PI*2;
+  const p=ovalPoint(a,ROAD/2+14.2);
+  const q=ovalPoint(a+.008,ROAD/2+14.2);
+  const tangent=q.clone().sub(p).normalize();
+  const panel=new THREE.Group();
+  panel.position.set(p.x,1.35,p.z);
+  panel.rotation.y=-Math.atan2(tangent.z,tangent.x);
+  const face=new THREE.Mesh(new THREE.BoxGeometry(6.2,1.25,.18),i%3===0?boardRed:(i%3===1?boardWhite:boardDark));
+  face.castShadow=true;panel.add(face);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(6.2,.12,.2),i%2?boardRed:boardWhite);
+  stripe.position.y=-.48;panel.add(stripe);
+  const legMat=rail;
+  for(const x of [-2.65,2.65]){
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,1.25,.12),legMat);
+    leg.position.set(x,-.95,0);panel.add(leg);
+  }
+  scene.add(panel);
+}
+
+// Add a visible spectator crowd to both grandstands.
+const crowdMats=[mat(0xd83b35,.8),mat(0xf0c64d,.8),mat(0x2f6ca6,.8),mat(0xe9ecef,.8),mat(0x222b35,.8),mat(0x45a06a,.8)];
+for(const zSide of [-1,1]){
+  for(let row=0;row<6;row++){
+    for(let i=0;i<48;i++){
+      const x=-35+i*1.48+((row%2)*.35);
+      const z=zSide*(78-4.5+row*1.05);
+      const h=.32+((i*7+row*3)%5)*.045;
+      const person=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,h,5),crowdMats[(i*3+row*5)%crowdMats.length]);
+      person.position.set(x,2.35+row*.48+h*.5,z);
+      person.castShadow=true;scene.add(person);
+    }
+  }
+}
+
+// Pit-lane apron, parking bays and a compact race-control tower.
+const pitApron=mat(0x454d54,.95),parkingLine=mat(0xe8e8df,.8);
+const apron=new THREE.Mesh(new THREE.BoxGeometry(35,.08,52),pitApron);
+apron.position.set(139,.02,-3);apron.receiveShadow=true;scene.add(apron);
+for(let i=0;i<10;i++){
+  const line=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,7),parkingLine);
+  line.position.set(125+i*3.1,.08,16);scene.add(line);
+}
+const tower=new THREE.Group();tower.position.set(137,0,-31);scene.add(tower);
+const towerBase=new THREE.Mesh(new THREE.BoxGeometry(10,13,9),concrete);
+towerBase.position.y=6.5;towerBase.castShadow=true;tower.add(towerBase);
+const towerGlass=new THREE.Mesh(new THREE.BoxGeometry(10.1,2.6,9.1),darkGlass);
+towerGlass.position.y=10.1;tower.add(towerGlass);
+const towerRoof=new THREE.Mesh(new THREE.BoxGeometry(11,.55,10),roofMat);
+towerRoof.position.y=13.25;tower.add(towerRoof);
+
+// Soft white clouds add depth to the otherwise flat horizon.
+const cloudMat=new THREE.MeshStandardMaterial({color:0xf4f6f7,roughness:1,transparent:true,opacity:.72});
+for(let i=0;i<13;i++){
+  const a=i/13*Math.PI*2;
+  const cloud=new THREE.Group();
+  const p=new THREE.Vector3(Math.cos(a)*(175+(i%3)*18),58+(i%4)*5,Math.sin(a)*(150+(i%2)*24));
+  cloud.position.copy(p);
+  for(let j=0;j<4;j++){
+    const puff=new THREE.Mesh(new THREE.SphereGeometry(5+(j%2)*1.5,9,7),cloudMat);
+    puff.position.set((j-1.5)*4,(j%2)*1.2,(j%3)*1.6);
+    puff.scale.y=.55;cloud.add(puff);
+  }
+  scene.add(cloud);
+}
+
 const carRoot=new THREE.Group();scene.add(carRoot);
 let carModel=null;
 function fallbackCar(){
@@ -185,7 +262,7 @@ function update(dt){
  if(keys.gas)speed+=22*dt;else speed-=5.5*dt;
  if(keys.brake)speed-=34*dt;
  speed=THREE.MathUtils.clamp(speed,-4,58);
- const steerInput=(keys.right?1:0)-(keys.left?1:0);
+ const steerInput=(keys.left?1:0)-(keys.right?1:0); // Corrected: left input steers left, right input steers right.
  const grip=THREE.MathUtils.clamp(Math.abs(speed)/12,.22,1);
  yaw+=steerInput*dt*(.35+Math.abs(speed)*.025)*grip*(speed>=0?1:-1);
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
