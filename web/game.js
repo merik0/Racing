@@ -196,7 +196,7 @@ function fallbackCar(){
 fallbackCar();
 const loader=new GLTFLoader();
 // Licensed CC0 assets sourced from public GitHub repositories.
-const kenneyAssetRoot='https://raw.githubusercontent.com/MahanKenway/PlayChive/main/third_party/starter-kit-racing/models/';
+const kenneyAssetRoot='https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/models/';
 function loadKenneyScenery(file, placements, targetWidth){
  loader.load(kenneyAssetRoot+file,gltf=>{
   const source=gltf.scene;
