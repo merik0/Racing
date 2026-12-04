@@ -60,10 +60,7 @@ asphalt.normalScale.set(.5,.5);asphalt.aoMapIntensity=.55;asphalt.needsUpdate=tr
 for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2;const p=ovalPoint(a,0);const next=ovalPoint(a+.006,0);const tangent=next.clone().sub(p).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.16),mat(0xd7d7c8));dash.position.copy(p);dash.position.y=.045;dash.rotation.y=-Math.atan2(tangent.z,tangent.x);scene.add(dash)}
 // Guardrails around the outside, with regularly spaced supports.
 for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,p=ovalPoint(a,ROAD/2+3.1);const q=ovalPoint(a+.025,ROAD/2+3.1);const d=q.distanceTo(p);const post=new THREE.Mesh(new THREE.BoxGeometry(.28,1.35,.28),rail);post.position.copy(p);post.position.y=.7;post.castShadow=true;scene.add(post);if(i%2===0){const beam=new THREE.Mesh(new THREE.BoxGeometry(d*1.25,.28,.2),rail);beam.position.copy(p).add(new THREE.Vector3(0,1.1,0));beam.rotation.y=-Math.atan2(q.z-p.z,q.x-p.x);scene.add(beam)}}
-// Low-poly trees and distant hills.
-const trunkMat=mat(0x60432b),leafMat=mat(0x234b2d);
-for(let i=0;i<46;i++){const a=i/46*Math.PI*2+.07;const p=ovalPoint(a,ROAD/2+13+(i%3)*2);const h=3.2+(i%4)*.35;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,h*.55,7),trunkMat);trunk.position.set(p.x,h*.28,p.z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8+(i%3)*.22,1),leafMat);crown.position.set(p.x,h*.8,p.z);crown.scale.y=1.2;crown.castShadow=true;scene.add(crown)}
-for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const p=ovalPoint(a,ROAD/2+9);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,7,8),rail);pole.position.set(p.x,3.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.3,.1,.12),rail);arm.position.set(p.x,6.9,p.z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.6,.15,.5),mat(0xffe2a0,.35));lamp.position.set(p.x,6.8,p.z);scene.add(lamp)}
+// Forest scenery is loaded from the external CC0 Kenney racing asset pack.\nfor(let i=0;i<18;i++){const a=i/18*Math.PI*2;const p=ovalPoint(a,ROAD/2+9);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,7,8),rail);pole.position.set(p.x,3.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.3,.1,.12),rail);arm.position.set(p.x,6.9,p.z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.6,.15,.5),mat(0xffe2a0,.35));lamp.position.set(p.x,6.8,p.z);scene.add(lamp)}
 // Start gantry.
 const gateMat=mat(0xe5e8ea,.45),red=mat(0xd92f2b,.45);
 for(const x of [-9,9]){const post=new THREE.Mesh(new THREE.BoxGeometry(.65,5,.65),gateMat);post.position.set(RX+x,2.5,0);post.castShadow=true;scene.add(post)}
@@ -110,14 +107,7 @@ function grandstand(z){
  }
 }
 grandstand(-78);grandstand(78);
-// Distant low hills give the circuit a more finished setting.
-const hillMat=mat(0x526b4a);
-for(let i=0;i<16;i++){
- const a=i/16*Math.PI*2,p=ovalPoint(a,105+(i%3)*12);
- const hill=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),hillMat);
- const h=17+(i%4)*5;hill.position.set(p.x,h*.38,p.z);hill.scale.set(22,h,18);hill.receiveShadow=true;scene.add(hill);
-}
-
+// Distant forest and paddock props are loaded from the Kenney CC0 asset pack below.\n
 
 /* MRK Racing environment pass: proper runoff, track furniture, spectators and paddock detail. */
 // Broad gravel runoff and a clean outer grass shoulder make the circuit read clearly.
@@ -205,10 +195,40 @@ function fallbackCar(){
 }
 fallbackCar();
 const loader=new GLTFLoader();
-const modelUrl='https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CarConcept/glTF-Binary/CarConcept.glb';
+// Licensed CC0 assets sourced from public GitHub repositories.
+const kenneyAssetRoot='https://raw.githubusercontent.com/MahanKenway/PlayChive/main/third_party/starter-kit-racing/models/';
+function loadKenneyScenery(file, placements, targetWidth){
+ loader.load(kenneyAssetRoot+file,gltf=>{
+  const source=gltf.scene;
+  const bounds=new THREE.Box3().setFromObject(source);
+  const size=bounds.getSize(new THREE.Vector3());
+  const width=Math.max(size.x,size.z);
+  if(width>0)source.scale.setScalar(targetWidth/width);
+  source.updateMatrixWorld(true);
+  for(const item of placements){
+   const copy=source.clone(true);
+   copy.position.set(item.x,0,item.z);
+   copy.rotation.y=item.rotation||0;
+   copy.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+   scene.add(copy);
+  }
+ },undefined,()=>console.warn('Scenery asset failed to load:',file));
+}
+loadKenneyScenery('decoration-forest.glb',[
+ {x:-142,z:-126},{x:0,z:-158},{x:142,z:-126},
+ {x:-142,z:126},{x:0,z:158},{x:142,z:126}
+],42);
+loadKenneyScenery('decoration-tents.glb',[
+ {x:151,z:-82,rotation:Math.PI/2},{x:151,z:82,rotation:-Math.PI/2}
+],24);
+
+const modelUrl='https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb';
 loader.load(modelUrl,gltf=>{
- const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());
- model.scale.setScalar(3.1/Math.max(size.x,size.z));model.updateMatrixWorld(true);
+ const model=gltf.scene;
+ // The CC0 Spectral GT model faces +X; rotate it to the game's +Z forward axis.
+ model.rotation.y=-Math.PI/2;
+ const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());
+ model.scale.setScalar(4.15/Math.max(size.x,size.z));model.updateMatrixWorld(true);
  const scaledBox=new THREE.Box3().setFromObject(model);const center=scaledBox.getCenter(new THREE.Vector3());
  model.position.x-=center.x;model.position.z-=center.z;model.position.y-=scaledBox.min.y;
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
