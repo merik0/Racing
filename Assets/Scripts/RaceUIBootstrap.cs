@@ -72,14 +72,18 @@ public class RaceUIBootstrap : MonoBehaviour
 
     private void CreateHudLabels()
     {
-        speedText = CreateText("Speed", new Vector2(0.04f, 0.94f), new Vector2(0.18f, 0.78f),
+        CreatePanel("Speed Panel", new Vector2(0.025f, 0.76f), new Vector2(0.195f, 0.96f));
+        CreatePanel("Race Info Panel", new Vector2(0.39f, 0.81f), new Vector2(0.61f, 0.98f));
+        CreatePanel("Status Panel", new Vector2(0.35f, 0.69f), new Vector2(0.65f, 0.78f));
+
+        speedText = CreateText("Speed", new Vector2(0.04f, 0.78f), new Vector2(0.18f, 0.94f),
             62f, TextAnchor.MiddleCenter);
         speedText.fontStyle = FontStyle.Bold;
-        lapText = CreateText("Lap", new Vector2(0.42f, 0.96f), new Vector2(0.58f, 0.90f),
+        lapText = CreateText("Lap", new Vector2(0.42f, 0.90f), new Vector2(0.58f, 0.96f),
             30f, TextAnchor.MiddleCenter);
-        timerText = CreateText("Timer", new Vector2(0.42f, 0.89f), new Vector2(0.58f, 0.83f),
+        timerText = CreateText("Timer", new Vector2(0.42f, 0.83f), new Vector2(0.58f, 0.89f),
             26f, TextAnchor.MiddleCenter);
-        statusText = CreateText("Race Status", new Vector2(0.38f, 0.78f), new Vector2(0.62f, 0.72f),
+        statusText = CreateText("Race Status", new Vector2(0.37f, 0.70f), new Vector2(0.63f, 0.77f),
             25f, TextAnchor.MiddleCenter);
         statusText.text = "WAITING FOR VEHICLE";
     }
@@ -96,10 +100,22 @@ public class RaceUIBootstrap : MonoBehaviour
             new Vector2(0.85f, 0.05f), new Vector2(0.965f, 0.29f));
     }
 
+    private void CreatePanel(string objectName, Vector2 anchorMin, Vector2 anchorMax)
+    {
+        GameObject panelObject = new GameObject(objectName, typeof(RectTransform), typeof(Image));
+        panelObject.transform.SetParent(canvasRoot, false);
+        RectTransform rect = panelObject.GetComponent<RectTransform>();
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        panelObject.GetComponent<Image>().color = new Color(0.015f, 0.025f, 0.04f, 0.72f);
+    }
+
     private Text CreateText(string objectName, Vector2 anchorMin, Vector2 anchorMax,
         float fontSize, TextAnchor alignment)
     {
-        GameObject textObject = new GameObject(objectName, typeof(RectTransform), typeof(Text));
+        GameObject textObject = new GameObject(objectName, typeof(RectTransform), typeof(Text), typeof(Outline));
         textObject.transform.SetParent(canvasRoot, false);
         RectTransform rect = textObject.GetComponent<RectTransform>();
         rect.anchorMin = anchorMin;
@@ -113,6 +129,9 @@ public class RaceUIBootstrap : MonoBehaviour
         text.alignment = alignment;
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
         text.verticalOverflow = VerticalWrapMode.Overflow;
+        Outline outline = textObject.GetComponent<Outline>();
+        outline.effectColor = new Color(0f, 0f, 0f, 0.9f);
+        outline.effectDistance = new Vector2(2f, -2f);
         return text;
     }
 
@@ -128,14 +147,21 @@ public class RaceUIBootstrap : MonoBehaviour
         rect.offsetMax = Vector2.zero;
 
         Image image = buttonObject.GetComponent<Image>();
-        image.color = new Color(0.04f, 0.055f, 0.075f, 0.68f);
+        image.color = new Color(0.04f, 0.055f, 0.075f, 0.78f);
         Button button = buttonObject.GetComponent<Button>();
         button.transition = Selectable.Transition.ColorTint;
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.white;
+        colors.highlightedColor = new Color(0.8f, 0.9f, 1f, 1f);
+        colors.pressedColor = new Color(0.35f, 0.72f, 1f, 1f);
+        colors.selectedColor = Color.white;
+        colors.fadeDuration = 0.08f;
+        button.colors = colors;
 
         HoldDriveInput hold = buttonObject.GetComponent<HoldDriveInput>();
         hold.inputType = inputType;
 
-        GameObject captionObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+        GameObject captionObject = new GameObject("Label", typeof(RectTransform), typeof(Text), typeof(Outline));
         captionObject.transform.SetParent(buttonObject.transform, false);
         RectTransform captionRect = captionObject.GetComponent<RectTransform>();
         captionRect.anchorMin = Vector2.zero;
@@ -151,6 +177,8 @@ public class RaceUIBootstrap : MonoBehaviour
         caption.alignment = TextAnchor.MiddleCenter;
         caption.horizontalOverflow = HorizontalWrapMode.Wrap;
         caption.verticalOverflow = VerticalWrapMode.Overflow;
+        caption.GetComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+        caption.GetComponent<Outline>().effectDistance = new Vector2(1.5f, -1.5f);
     }
 
     private string FormatTime(float seconds)
