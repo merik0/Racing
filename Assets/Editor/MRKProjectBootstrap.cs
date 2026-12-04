@@ -75,6 +75,7 @@ public static class MRKProjectBootstrap
 
         var trackObject = new GameObject("MRK Procedural Track");
         trackObject.AddComponent<ProceduralTrack>();
+        trackObject.AddComponent<RaceProgress>();
 
         var vehicleSpawnPoint = new GameObject("Vehicle Spawn Point");
         // The first circuit segment is at +X and travels toward +Z.
