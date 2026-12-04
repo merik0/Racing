@@ -23,6 +23,10 @@ public class ProceduralTrack : MonoBehaviour
     private Material barrierLightMaterial;
     private Material barrierRedMaterial;
     private Material markingMaterial;
+    private Material trunkMaterial;
+    private Material foliageMaterial;
+    private Material poleMaterial;
+    private Material lampMaterial;
 
     private void Start()
     {
@@ -38,6 +42,10 @@ public class ProceduralTrack : MonoBehaviour
         barrierLightMaterial = MakeMaterial("MRK Barrier Light", new Color(0.82f, 0.84f, 0.86f));
         barrierRedMaterial = MakeMaterial("MRK Barrier Red", new Color(0.72f, 0.12f, 0.1f));
         markingMaterial = MakeMaterial("MRK Track Marking", new Color(0.92f, 0.9f, 0.72f));
+        trunkMaterial = MakeMaterial("MRK Tree Trunks", new Color(0.25f, 0.13f, 0.07f));
+        foliageMaterial = MakeMaterial("MRK Trackside Foliage", new Color(0.09f, 0.24f, 0.1f));
+        poleMaterial = MakeMaterial("MRK Light Poles", new Color(0.24f, 0.27f, 0.3f));
+        lampMaterial = MakeMaterial("MRK Track Lamps", new Color(0.95f, 0.83f, 0.55f));
 
         Transform oldTrack = transform.Find("Generated Circuit");
         if (oldTrack)
@@ -54,6 +62,7 @@ public class ProceduralTrack : MonoBehaviour
         CreateEdgeLines(root.transform);
         CreateStartFinishMarking(root.transform);
         CreateRaceGates(root.transform);
+        CreateTracksideScenery(root.transform);
     }
 
     private void CreateGround(Transform parent)
@@ -295,6 +304,75 @@ public class ProceduralTrack : MonoBehaviour
         if (solid) Destroy(solid);
         part.GetComponent<Renderer>().sharedMaterial =
             finishLine ? markingMaterial : barrierLightMaterial;
+    }
+
+    private void CreateTracksideScenery(Transform parent)
+    {
+        // Sparse, low-poly scenery adds depth while keeping draw calls and
+        // collider count modest for mobile hardware.
+        const int treeCount = 28;
+        for (int i = 0; i < treeCount; i++)
+        {
+            float angle = (i + 0.35f) * Mathf.PI * 2f / treeCount;
+            Vector3 center = CenterAt(angle);
+            Vector3 outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)).normalized;
+            Vector3 position = center + outward * (roadWidth * 0.5f + 13f);
+            float scale = 0.85f + (i % 4) * 0.12f;
+
+            GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            trunk.name = "Trackside Tree Trunk";
+            trunk.transform.SetParent(parent, false);
+            trunk.transform.localPosition = position + Vector3.up * (1.15f * scale);
+            trunk.transform.localScale = new Vector3(0.34f, 1.15f, 0.34f) * scale;
+            trunk.GetComponent<Renderer>().sharedMaterial = trunkMaterial;
+            Collider trunkCollider = trunk.GetComponent<Collider>();
+            if (trunkCollider) Destroy(trunkCollider);
+
+            GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            crown.name = "Trackside Tree Crown";
+            crown.transform.SetParent(parent, false);
+            crown.transform.localPosition = position + Vector3.up * (3.05f * scale);
+            crown.transform.localScale = new Vector3(2.15f, 2.5f, 2.15f) * scale;
+            crown.GetComponent<Renderer>().sharedMaterial = foliageMaterial;
+            Collider crownCollider = crown.GetComponent<Collider>();
+            if (crownCollider) Destroy(crownCollider);
+        }
+
+        // Tall lamps are placed on the outside of the circuit, not on the road.
+        const int lampCount = 12;
+        for (int i = 0; i < lampCount; i++)
+        {
+            float angle = (i + 0.5f) * Mathf.PI * 2f / lampCount;
+            Vector3 outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)).normalized;
+            Vector3 basePosition = CenterAt(angle) + outward * (roadWidth * 0.5f + 8f);
+
+            GameObject pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pole.name = "Circuit Light Pole";
+            pole.transform.SetParent(parent, false);
+            pole.transform.localPosition = basePosition + Vector3.up * 4.2f;
+            pole.transform.localScale = new Vector3(0.16f, 4.2f, 0.16f);
+            pole.GetComponent<Renderer>().sharedMaterial = poleMaterial;
+            Collider poleCollider = pole.GetComponent<Collider>();
+            if (poleCollider) Destroy(poleCollider);
+
+            GameObject arm = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            arm.name = "Circuit Light Arm";
+            arm.transform.SetParent(parent, false);
+            arm.transform.localPosition = basePosition + Vector3.up * 8.25f + outward * 0.65f;
+            arm.transform.localScale = new Vector3(0.16f, 0.16f, 1.4f);
+            arm.GetComponent<Renderer>().sharedMaterial = poleMaterial;
+            Collider armCollider = arm.GetComponent<Collider>();
+            if (armCollider) Destroy(armCollider);
+
+            GameObject lamp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            lamp.name = "Circuit Light Fixture";
+            lamp.transform.SetParent(parent, false);
+            lamp.transform.localPosition = basePosition + Vector3.up * 8.05f + outward * 1.25f;
+            lamp.transform.localScale = new Vector3(0.7f, 0.12f, 0.38f);
+            lamp.GetComponent<Renderer>().sharedMaterial = lampMaterial;
+            Collider lampCollider = lamp.GetComponent<Collider>();
+            if (lampCollider) Destroy(lampCollider);
+        }
     }
 
     private Vector3 CenterAt(float angle)
