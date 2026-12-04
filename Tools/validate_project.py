@@ -107,7 +107,7 @@ require_tokens("vehicle recovery", ("fallThreshold", "SetRecoveryPose", "Recover
 require_tokens("hold input",
     ("IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler", "FindFirstObjectByType", "SetHeld"),
     "Mobile hold controls")
-require_tokens("race UI bootstrap", ("CanvasScaler", "GraphicRaycaster", "CreateHoldButton", "HoldDriveInput", "SpeedKph", "CurrentLap", "RaceTime", "progress.StatusMessage", "StandaloneInputModule"), "Runtime race HUD and mobile controls")
+require_tokens("race UI bootstrap", ("CanvasScaler", "GraphicRaycaster", "CreateHoldButton", "HoldDriveInput", "SpeedKph", "CurrentLap", "RaceTime", "progress.StatusMessage", "StandaloneInputModule", "CreatePauseMenu", "TogglePause", "RestartRace", "SceneManager.LoadScene", "Time.timeScale = 1f;"), "Runtime race HUD and mobile controls")
 require_tokens("vehicle prefab factory", ("CreateOrLoadPrefab", "WheelCollider", "VehicleController", "DriveInputAggregator", "SaveAsPrefabAsset", "BoxCollider"), "Starter vehicle prefab")
 require_tokens("race HUD", ("TMP_Text", "SpeedKph", "FindFirstObjectByType", "WAITING FOR VEHICLE", "READY"), "Race HUD")
 require_tokens("landscape bootstrap",
