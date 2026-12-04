@@ -81,7 +81,19 @@ public static class MRKProjectBootstrap
         // The first circuit segment is at +X and travels toward +Z.
         vehicleSpawnPoint.transform.position = new Vector3(78f, 0.5f, 0f);
         vehicleSpawnPoint.transform.rotation = Quaternion.identity;
-        vehicleSpawnPoint.AddComponent<VehicleSpawner>();
+        VehicleSpawner spawner = vehicleSpawnPoint.AddComponent<VehicleSpawner>();
+        GameObject starterCarPrefab = MRKVehicleFactory.CreateOrLoadPrefab();
+        if (!starterCarPrefab)
+        {
+            Debug.LogError("MRK Racing: Starter car prefab could not be generated.");
+            return false;
+        }
+
+        SerializedObject spawnerSettings = new SerializedObject(spawner);
+        spawnerSettings.FindProperty("vehiclePrefab").objectReferenceValue = starterCarPrefab;
+        spawnerSettings.FindProperty("spawnPoint").objectReferenceValue = vehicleSpawnPoint.transform;
+        spawnerSettings.FindProperty("followCamera").objectReferenceValue = cameraObject.GetComponent<FollowCamera>();
+        spawnerSettings.ApplyModifiedPropertiesWithoutUndo();
 
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
@@ -105,7 +117,7 @@ public static class MRKProjectBootstrap
             return false;
         }
 
-        Debug.Log("MRK Racing: Base scene created and verified with camera, follow-camera component, light, mobile runtime settings, procedural circuit and vehicle spawn point. A vehicle prefab still needs assignment.");
+        Debug.Log("MRK Racing: Base scene created and verified with camera, follow-camera component, light, mobile runtime settings, procedural circuit and generated starter vehicle prefab.");
         return true;
     }
 }
