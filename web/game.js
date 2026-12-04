@@ -70,6 +70,54 @@ for(const x of [-9,9]){const post=new THREE.Mesh(new THREE.BoxGeometry(.65,5,.65
 const beam=new THREE.Mesh(new THREE.BoxGeometry(19,.65,.8),red);beam.position.set(RX,5,0);scene.add(beam);
 const sign=new THREE.Mesh(new THREE.BoxGeometry(7,1.1,.2),mat(0x111923));sign.position.set(RX,5.8,0);scene.add(sign);
 
+
+/* Circuit upgrade: striped kerbs, grandstands and pit complex. */
+const kerbRed=mat(0xd52b2b,.72),kerbWhite=mat(0xf0f0eb,.72);
+for(let i=0;i<SEG;i+=3){
+  const a=i/SEG*Math.PI*2,p=ovalPoint(a,0),q=ovalPoint(a+.006,0);
+  const tangent=q.clone().sub(p).normalize();
+  const angle=-Math.atan2(tangent.z,tangent.x);
+  for(const side of [-1,1]){
+    const k=ovalPoint(a,side*(ROAD/2-.48));
+    const block=new THREE.Mesh(new THREE.BoxGeometry(2.15,.16,.92),Math.floor(i/3)%2===0?kerbRed:kerbWhite);
+    block.position.set(k.x,.11,k.z);block.rotation.y=angle;block.receiveShadow=true;scene.add(block);
+  }
+}
+// Modern pit building, garage bays and glass race-control level.
+const concrete=mat(0x9da8ae,.72),darkGlass=new THREE.MeshStandardMaterial({color:0x183044,metalness:.35,roughness:.18}),roofMat=mat(0x303a43,.5);
+const pit=new THREE.Group();pit.position.set(119,0,-3);scene.add(pit);
+const pitBase=new THREE.Mesh(new THREE.BoxGeometry(29,6.8,42),concrete);pitBase.position.y=3.4;pitBase.castShadow=true;pitBase.receiveShadow=true;pit.add(pitBase);
+const pitRoof=new THREE.Mesh(new THREE.BoxGeometry(31,.7,44),roofMat);pitRoof.position.y=7.1;pitRoof.castShadow=true;pit.add(pitRoof);
+const glassBand=new THREE.Mesh(new THREE.BoxGeometry(29,1.5,40.5),darkGlass);glassBand.position.set(-.15,5.45,0);pit.add(glassBand);
+for(let i=0;i<6;i++){
+  const door=new THREE.Mesh(new THREE.BoxGeometry(.12,3.7,5.5),darkGlass);
+  door.position.set(-14.58,2.05,-16+i*6.4);pit.add(door);
+  const stripe=new THREE.Mesh(new THREE.BoxGeometry(.18,.32,5.5),i%2?kerbWhite:kerbRed);
+  stripe.position.set(-14.5,4.1,-16+i*6.4);pit.add(stripe);
+}
+const pitSign=new THREE.Mesh(new THREE.BoxGeometry(.25,1.3,18),red);pitSign.position.set(-14.9,6.1,0);pit.add(pitSign);
+// Two spectator grandstands with tiered seating and canopy roofs.
+function grandstand(z){
+ const g=new THREE.Group();g.position.set(-8,0,z);scene.add(g);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(78,2.1,12),concrete);base.position.set(0,1,0);base.castShadow=true;g.add(base);
+ for(let row=0;row<7;row++){
+   const seat=new THREE.Mesh(new THREE.BoxGeometry(74,.48,1.25),row%2?kerbRed:roofMat);
+   seat.position.set(0,2.15+row*.48,-4.4+row*1.05);g.add(seat);
+ }
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(82,.55,15),roofMat);roof.position.set(0,6.1,0);roof.castShadow=true;g.add(roof);
+ for(const x of [-38,0,38]){
+   const support=new THREE.Mesh(new THREE.BoxGeometry(.55,5.1,.55),rail);support.position.set(x,3.3,0);g.add(support);
+ }
+}
+grandstand(-78);grandstand(78);
+// Distant low hills give the circuit a more finished setting.
+const hillMat=mat(0x526b4a);
+for(let i=0;i<16;i++){
+ const a=i/16*Math.PI*2,p=ovalPoint(a,105+(i%3)*12);
+ const hill=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),hillMat);
+ const h=17+(i%4)*5;hill.position.set(p.x,h*.38,p.z);hill.scale.set(22,h,18);hill.receiveShadow=true;scene.add(hill);
+}
+
 const carRoot=new THREE.Group();scene.add(carRoot);
 let carModel=null;
 function fallbackCar(){
