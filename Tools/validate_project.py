@@ -31,6 +31,8 @@ spawner_file = require_file("Assets/Scripts/VehicleSpawner.cs")
 track_file = require_file("Assets/Scripts/ProceduralTrack.cs")
 race_progress_file = require_file("Assets/Scripts/RaceProgress.cs")
 race_checkpoint_file = require_file("Assets/Scripts/RaceCheckpoint.cs")
+engine_audio_file = require_file("Assets/Scripts/VehicleEngineAudio.cs")
+brake_lights_file = require_file("Assets/Scripts/VehicleBrakeLights.cs")
 bootstrap_file = require_file("Assets/Editor/MRKProjectBootstrap.cs")
 validation_file = require_file("Assets/Editor/MRKProjectValidation.cs")
 editor_tools_file = require_file("Assets/Editor/MRKProjectTools.cs")
@@ -70,6 +72,8 @@ source_files = {
     "procedural track": track_file,
     "race progress": race_progress_file,
     "race checkpoint": race_checkpoint_file,
+    "vehicle engine audio": engine_audio_file,
+    "vehicle brake lights": brake_lights_file,
     "scene bootstrap": bootstrap_file,
     "Unity validation entry point": validation_file,
     "editor tools": editor_tools_file,
@@ -98,7 +102,7 @@ require_tokens("vehicle controller",
     ("FixedUpdate", "WheelCollider", "Rigidbody", "SetInput", "motorTorque", "brakeTorque", "steerAngle", "ApplyAntiRoll", "GetTractionFactor", "HasAllWheelColliders"),
     "Vehicle controller")
 require_tokens("follow camera",
-    ("HandleTouchInput", "SphereCast", "TryFindTarget", "FindFirstObjectByType", "TouchPhase.Moved", "Input.touchCount == 2", "minDistance", "maxDistance"),
+    ("HandleTouchInput", "SphereCast", "TryFindTarget", "FindFirstObjectByType", "TouchPhase.Moved", "Input.touchCount == 2", "minDistance", "maxDistance", "ResetCamera"),
     "Follow camera")
 require_tokens("drive input aggregator",
     ("SetButton", "ApplyInput", "SetInput", "OnApplicationFocus", "OnApplicationPause", "ClearInput"),
@@ -108,7 +112,7 @@ require_tokens("hold input",
     ("IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler", "FindFirstObjectByType", "SetHeld"),
     "Mobile hold controls")
 require_tokens("race UI bootstrap", ("CanvasScaler", "GraphicRaycaster", "CreateHoldButton", "HoldDriveInput", "SpeedKph", "CurrentLap", "RaceTime", "progress.StatusMessage", "StandaloneInputModule", "CreatePauseMenu", "TogglePause", "RestartRace", "SceneManager.LoadScene", "Time.timeScale = 1f;"), "Runtime race HUD and mobile controls")
-require_tokens("vehicle prefab factory", ("CreateOrLoadPrefab", "WheelCollider", "VehicleController", "DriveInputAggregator", "SaveAsPrefabAsset", "BoxCollider"), "Starter vehicle prefab")
+require_tokens("vehicle prefab factory", ("CreateOrLoadPrefab", "WheelCollider", "VehicleController", "DriveInputAggregator", "VehicleEngineAudio", "VehicleBrakeLights", "SaveAsPrefabAsset", "BoxCollider", "CreateSportDetails", "CreateWheelRims"), "Starter vehicle prefab")
 require_tokens("race HUD", ("TMP_Text", "SpeedKph", "FindFirstObjectByType", "WAITING FOR VEHICLE", "READY"), "Race HUD")
 require_tokens("landscape bootstrap",
     ("LandscapeLeft", "autorotateToLandscapeRight", "autorotateToPortrait = false"),
