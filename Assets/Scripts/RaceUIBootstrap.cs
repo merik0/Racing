@@ -41,8 +41,8 @@ public class RaceUIBootstrap : MonoBehaviour
             lapText.text = "LAP  " + progress.CurrentLap + " / " + progress.TotalLaps;
         if (timerText && progress)
             timerText.text = FormatTime(progress.RaceTime);
-        if (statusText && progress && progress.RaceFinished)
-            statusText.text = "FINISH!";
+        if (statusText && progress)
+            statusText.text = progress.StatusMessage;
         else if (statusText && vehicle && statusText.text == "WAITING FOR VEHICLE")
             statusText.text = "RACE READY";
     }
