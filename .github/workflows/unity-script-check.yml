@@ -9,12 +9,25 @@ on:
       - "Assets/**"
       - "Packages/**"
       - "ProjectSettings/**"
+      - "Tools/**"
       - ".github/workflows/unity-script-check.yml"
 
 permissions:
   contents: write
 
 jobs:
+  structure:
+    name: License-free project structure check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate project structure
+        run: python3 Tools/validate_project.py
+
   validate:
     name: Import project and compile C# scripts
     runs-on: ubuntu-latest
