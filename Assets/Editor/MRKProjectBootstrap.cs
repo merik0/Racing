@@ -73,6 +73,10 @@ public static class MRKProjectBootstrap
         runtimeSettings.AddComponent<LandscapeBootstrap>();
         runtimeSettings.AddComponent<MobileQualitySettings>();
 
+        var vehicleSpawnPoint = new GameObject("Vehicle Spawn Point");
+        vehicleSpawnPoint.transform.position = new Vector3(0f, 0.5f, 0f);
+        vehicleSpawnPoint.AddComponent<VehicleSpawner>();
+
         EditorSceneManager.MarkSceneDirty(scene);
         if (!EditorSceneManager.SaveScene(scene, ScenePath))
         {
@@ -95,7 +99,7 @@ public static class MRKProjectBootstrap
             return false;
         }
 
-        Debug.Log("MRK Racing: Base scene created and verified with camera, follow-camera component, light and mobile runtime settings. No track or vehicle assets were added.");
+        Debug.Log("MRK Racing: Base scene created and verified with camera, follow-camera component, light, mobile runtime settings and vehicle spawn point. Vehicle prefab and track assets still need assignment.");
         return true;
     }
 }
