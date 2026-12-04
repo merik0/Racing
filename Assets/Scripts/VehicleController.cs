@@ -95,7 +95,10 @@ public class VehicleController : MonoBehaviour
         frontLeft.steerAngle = frontRight.steerAngle = steerAngle;
 
         float speedFactor = Mathf.Clamp01(1f - SpeedKph / safeMaxSpeed);
-        float requestedTorque = throttle * motorTorque * speedFactor;
+        // Braking takes priority if the player presses gas and brake together.
+        // This avoids fighting motor torque against all four brake colliders.
+        float driveInput = throttle * (1f - brake);
+        float requestedTorque = driveInput * motorTorque * speedFactor;
         rearLeft.motorTorque = requestedTorque * GetTractionFactor(rearLeft);
         rearRight.motorTorque = requestedTorque * GetTractionFactor(rearRight);
 
