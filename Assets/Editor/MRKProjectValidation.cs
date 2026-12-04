@@ -45,16 +45,48 @@ public static class MRKProjectValidation
         bool lightValid = lightObject != null && lightObject.GetComponent<Light>() != null;
         bool runtimeValid = runtimeSettings != null &&
                             runtimeSettings.GetComponent<LandscapeBootstrap>() != null &&
-                            runtimeSettings.GetComponent<MobileQualitySettings>() != null;
+                            runtimeSettings.GetComponent<MobileQualitySettings>() != null &&
+                            runtimeSettings.GetComponent<RaceUIBootstrap>() != null;
 
-        if (!cameraValid || !lightValid || !runtimeValid)
+        var trackObject = GameObject.Find("MRK Procedural Track");
+        bool trackValid = trackObject != null &&
+                          trackObject.GetComponent<ProceduralTrack>() != null &&
+                          trackObject.GetComponent<RaceProgress>() != null;
+
+        var spawnObject = GameObject.Find("Vehicle Spawn Point");
+        var spawner = spawnObject ? spawnObject.GetComponent<VehicleSpawner>() : null;
+        bool vehicleValid = false;
+        if (spawner != null)
         {
-            Debug.LogError("MRK Racing: Generated scene is missing a required camera, light, or mobile runtime component.");
+            var spawnerSettings = new SerializedObject(spawner);
+            var prefabProperty = spawnerSettings.FindProperty("vehiclePrefab");
+            var spawnProperty = spawnerSettings.FindProperty("spawnPoint");
+            var cameraProperty = spawnerSettings.FindProperty("followCamera");
+            GameObject vehiclePrefab = prefabProperty != null
+                ? prefabProperty.objectReferenceValue as GameObject
+                : null;
+
+            if (vehiclePrefab != null)
+            {
+                var controller = vehiclePrefab.GetComponent<VehicleController>();
+                var input = vehiclePrefab.GetComponent<DriveInputAggregator>();
+                vehicleValid = controller != null && input != null &&
+                    vehiclePrefab.GetComponent<Rigidbody>() != null &&
+                    controller.frontLeft != null && controller.frontRight != null &&
+                    controller.rearLeft != null && controller.rearRight != null &&
+                    spawnProperty != null && spawnProperty.objectReferenceValue == spawnObject.transform &&
+                    cameraProperty != null && cameraProperty.objectReferenceValue == cameraObject.GetComponent<FollowCamera>();
+            }
+        }
+
+        if (!cameraValid || !lightValid || !runtimeValid || !trackValid || !vehicleValid)
+        {
+            Debug.LogError("MRK Racing: Generated scene verification failed. Check camera, light, HUD, track, race progression, vehicle prefab, wheel colliders and spawn references.");
             EditorApplication.Exit(1);
             return;
         }
 
-        Debug.Log("MRK Racing: Fresh scene, camera, follow camera, audio listener, light, mobile settings and Build Settings verified.");
+        Debug.Log("MRK Racing: Fresh scene verified: camera, audio, light, landscape, mobile quality, HUD, track, race progression, vehicle prefab, four WheelColliders and spawn/camera references.");
         EditorApplication.Exit(0);
     }
 }
