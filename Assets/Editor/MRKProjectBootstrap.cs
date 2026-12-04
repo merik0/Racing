@@ -42,7 +42,7 @@ public static class MRKProjectBootstrap
     private static bool CreateBaseSceneInternal()
     {
         if (!AssetDatabase.IsValidFolder(SceneFolder) &&
-            !AssetDatabase.CreateFolder("Assets", "Scenes").StartsWith("Assets/"))
+            string.IsNullOrEmpty(AssetDatabase.CreateFolder("Assets", "Scenes")))
         {
             Debug.LogError("MRK Racing: Could not create Assets/Scenes.");
             return false;
