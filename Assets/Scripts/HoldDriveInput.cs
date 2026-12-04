@@ -5,29 +5,22 @@ public class HoldDriveInput : MonoBehaviour, IPointerDownHandler, IPointerUpHand
 {
     public enum InputType { Left, Right, Throttle, Brake }
     public InputType inputType;
-    private DriveInputAggregator input;
+    public DriveInputAggregator input;
 
-    private void Awake() => input = FindObjectOfType<DriveInputAggregator>();
-    public void OnPointerDown(PointerEventData eventData) => Apply(true);
-    public void OnPointerUp(PointerEventData eventData) => Apply(false);
-    public void OnPointerExit(PointerEventData eventData) => Apply(false);
-
-    private void Update()
+    void Awake()
     {
-        if (!Input.GetMouseButton(0) && !Input.touchCount.Equals(0)) return;
-        if (input == null) input = FindObjectOfType<DriveInputAggregator>();
+        if (!input) input = FindObjectOfType<DriveInputAggregator>();
     }
 
-    private void Apply(bool pressed)
+    public void OnPointerDown(PointerEventData eventData) => SetHeld(true);
+    public void OnPointerUp(PointerEventData eventData) => SetHeld(false);
+    public void OnPointerExit(PointerEventData eventData) => SetHeld(false);
+
+    void OnDisable() => SetHeld(false);
+
+    void SetHeld(bool held)
     {
-        if (input == null) return;
-        float value = pressed ? 1f : 0f;
-        switch (inputType)
-        {
-            case InputType.Left: input.SetSteering(-value); break;
-            case InputType.Right: input.SetSteering(value); break;
-            case InputType.Throttle: input.SetThrottle(value); break;
-            case InputType.Brake: input.SetBrake(value); break;
-        }
+        if (!input) input = FindObjectOfType<DriveInputAggregator>();
+        if (input) input.SetButton(inputType, held);
     }
 }
