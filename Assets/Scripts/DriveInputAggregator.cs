@@ -1,9 +1,17 @@
 using UnityEngine;
 
+/// <summary>
+/// Combines independent on-screen hold buttons into one vehicle input state.
+/// All inputs are cleared when the object is disabled or the app loses focus.
+/// </summary>
 public class DriveInputAggregator : MonoBehaviour
 {
     public VehicleController vehicle;
-    bool left, right, throttle, brake;
+
+    private bool left;
+    private bool right;
+    private bool throttle;
+    private bool brake;
 
     public void SetButton(HoldDriveInput.InputType type, bool pressed)
     {
@@ -16,15 +24,51 @@ public class DriveInputAggregator : MonoBehaviour
         }
     }
 
-    void Awake()
+    private void Awake()
     {
-        if (!vehicle) vehicle = GetComponent<VehicleController>();
+        if (!vehicle)
+            vehicle = GetComponent<VehicleController>();
     }
 
-    void Update()
+    private void Update()
     {
+        ApplyInput();
+    }
+
+    private void OnDisable()
+    {
+        ClearInput();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+            ClearInput();
+    }
+
+    private void OnApplicationPause(bool paused)
+    {
+        if (paused)
+            ClearInput();
+    }
+
+    private void ClearInput()
+    {
+        left = false;
+        right = false;
+        throttle = false;
+        brake = false;
+
         if (vehicle)
-            vehicle.SetInput((right ? 1f : 0f) - (left ? 1f : 0f),
-                throttle ? 1f : 0f, brake ? 1f : 0f);
+            vehicle.SetInput(0f, 0f, 0f);
+    }
+
+    private void ApplyInput()
+    {
+        if (!vehicle)
+            return;
+
+        float steering = (right ? 1f : 0f) - (left ? 1f : 0f);
+        vehicle.SetInput(steering, throttle ? 1f : 0f, brake ? 1f : 0f);
     }
 }
