@@ -21,6 +21,8 @@ vehicle_file = require_file("Assets/Scripts/VehicleController.cs")
 camera_file = require_file("Assets/Scripts/FollowCamera.cs")
 input_file = require_file("Assets/Scripts/DriveInputAggregator.cs")
 hold_input_file = require_file("Assets/Scripts/HoldDriveInput.cs")
+race_ui_file = require_file("Assets/Scripts/RaceUIBootstrap.cs")
+vehicle_factory_file = require_file("Assets/Editor/MRKVehicleFactory.cs")
 hud_file = require_file("Assets/Scripts/RaceHUD.cs")
 landscape_file = require_file("Assets/Scripts/LandscapeBootstrap.cs")
 quality_file = require_file("Assets/Scripts/MobileQualitySettings.cs")
@@ -45,6 +47,7 @@ if manifest_file:
             "com.unity.render-pipelines.universal",
             "com.unity.inputsystem",
             "com.unity.ugui",
+            "com.unity.textmeshpro",
         ):
             if package not in dependencies:
                 errors.append(f"Required package missing from manifest: {package}")
@@ -56,6 +59,8 @@ source_files = {
     "follow camera": camera_file,
     "drive input aggregator": input_file,
     "hold input": hold_input_file,
+    "race UI bootstrap": race_ui_file,
+    "vehicle prefab factory": vehicle_factory_file,
     "race HUD": hud_file,
     "landscape bootstrap": landscape_file,
     "mobile quality settings": quality_file,
@@ -99,6 +104,8 @@ require_tokens("drive input aggregator",
 require_tokens("hold input",
     ("IPointerDownHandler", "IPointerUpHandler", "IPointerExitHandler", "FindFirstObjectByType", "SetHeld"),
     "Mobile hold controls")
+require_tokens("race UI bootstrap", ("CanvasScaler", "GraphicRaycaster", "CreateHoldButton", "HoldDriveInput", "SpeedKph", "CurrentLap", "RaceTime", "StandaloneInputModule"), "Runtime race HUD and mobile controls")
+require_tokens("vehicle prefab factory", ("CreateOrLoadPrefab", "WheelCollider", "VehicleController", "DriveInputAggregator", "SaveAsPrefabAsset", "BoxCollider"), "Starter vehicle prefab")
 require_tokens("race HUD", ("TMP_Text", "SpeedKph", "FindFirstObjectByType", "WAITING FOR VEHICLE", "READY"), "Race HUD")
 require_tokens("landscape bootstrap",
     ("LandscapeLeft", "autorotateToLandscapeRight", "autorotateToPortrait = false"),
@@ -121,7 +128,7 @@ require_tokens("vehicle spawner",
      "followCamera.target", "Duplicate spawn was prevented"),
     "Vehicle spawn system")
 require_tokens("scene bootstrap",
-    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "FollowCamera", "Vehicle Spawn Point", "VehicleSpawner", "ProceduralTrack", "RaceProgress", "MRK Procedural Track", "EditorBuildSettings.scenes"),
+    ("MRK_Main.unity", "LandscapeBootstrap", "MobileQualitySettings", "FollowCamera", "Vehicle Spawn Point", "VehicleSpawner", "ProceduralTrack", "RaceProgress", "RaceUIBootstrap", "MRK Procedural Track", "EditorBuildSettings.scenes"),
     "Base scene bootstrap")
 require_tokens("Unity validation entry point",
     ("CreateBaseSceneForValidation", "EditorBuildSettings.scenes", "EditorApplication.Exit(1)"),
