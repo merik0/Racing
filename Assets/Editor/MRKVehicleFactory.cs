@@ -27,6 +27,7 @@ public static class MRKVehicleFactory
         DriveInputAggregator input = root.AddComponent<DriveInputAggregator>();
         root.AddComponent<VehicleRecovery>();
         root.AddComponent<VehicleEngineAudio>();
+        root.AddComponent<VehicleBrakeLights>();
         input.vehicle = controller;
 
         Material bodyMaterial = CreateMaterial("MRK Car Paint", new Color(0.72f, 0.035f, 0.025f));
@@ -36,6 +37,11 @@ public static class MRKVehicleFactory
         Material metalMaterial = CreateMaterial("MRK Alloy", new Color(0.48f, 0.52f, 0.56f));
         Material lampMaterial = CreateMaterial("MRK Headlights", new Color(0.78f, 0.9f, 1f));
         Material tailMaterial = CreateMaterial("MRK Tail Lights", new Color(0.85f, 0.018f, 0.012f));
+        if (tailMaterial.HasProperty("_EmissionColor"))
+        {
+            tailMaterial.EnableKeyword("_EMISSION");
+            tailMaterial.SetColor("_EmissionColor", new Color(0.35f, 0.008f, 0.004f));
+        }
         Material accentMaterial = CreateMaterial("MRK Racing Accent", new Color(0.96f, 0.68f, 0.035f));
 
         CreatePart(root.transform, "Body", PrimitiveType.Cube,
