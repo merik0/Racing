@@ -118,27 +118,82 @@ public class ProceduralTrack : MonoBehaviour
     {
         int count = Mathf.Max(48, segments);
         float segmentLength = EstimateCircumference() / count * 1.04f;
+
+        // Two combined meshes replace hundreds of primitive objects and colliders.
+        CreateBarrierMesh(parent, -1f, count, segmentLength, "Outer Safety Barrier");
+        CreateBarrierMesh(parent, 1f, count, segmentLength, "Inner Safety Barrier");
+    }
+
+    private void CreateBarrierMesh(Transform parent, float edgeSign, int count,
+        float segmentLength, string objectName)
+    {
+        var vertices = new Vector3[count * 8];
+        var lightTriangles = new System.Collections.Generic.List<int>(count * 18);
+        var redTriangles = new System.Collections.Generic.List<int>(count * 18);
+        Vector3 up = Vector3.up * barrierHeight;
+
         for (int i = 0; i < count; i++)
         {
             float angle = i * Mathf.PI * 2f / count;
             Vector3 center = CenterAt(angle);
             Vector3 tangent = TangentAt(angle).normalized;
-            float yaw = Mathf.Atan2(tangent.x, tangent.z) * Mathf.Rad2Deg;
             Vector3 side = new Vector3(tangent.z, 0f, -tangent.x).normalized;
+            center += side * edgeSign * (roadWidth * 0.5f + barrierThickness * 0.5f);
 
-            for (int edge = -1; edge <= 1; edge += 2)
-            {
-                GameObject barrier = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                barrier.name = edge < 0 ? "Outer Safety Barrier" : "Inner Safety Barrier";
-                barrier.transform.SetParent(parent, false);
-                barrier.transform.position = center + side * edge * (roadWidth * 0.5f + barrierThickness * 0.5f)
-                    + Vector3.up * (barrierHeight * 0.5f);
-                barrier.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-                barrier.transform.localScale = new Vector3(barrierThickness, barrierHeight, segmentLength);
-                barrier.GetComponent<Renderer>().sharedMaterial =
-                    i % 8 < 4 ? barrierLightMaterial : barrierRedMaterial;
-            }
+            Vector3 along = tangent * (segmentLength * 0.5f);
+            Vector3 across = side * (barrierThickness * 0.5f);
+            Vector3 a = center - along - across;
+            Vector3 b = center - along + across;
+            Vector3 c = center + along + across;
+            Vector3 d = center + along - across;
+            int v = i * 8;
+
+            vertices[v + 0] = a;
+            vertices[v + 1] = b;
+            vertices[v + 2] = c;
+            vertices[v + 3] = d;
+            vertices[v + 4] = a + up;
+            vertices[v + 5] = b + up;
+            vertices[v + 6] = c + up;
+            vertices[v + 7] = d + up;
+
+            System.Collections.Generic.List<int> target = i % 8 < 4 ? lightTriangles : redTriangles;
+            AddQuad(target, v + 0, v + 1, v + 5, v + 4);
+            AddQuad(target, v + 1, v + 2, v + 6, v + 5);
+            AddQuad(target, v + 2, v + 3, v + 7, v + 6);
+            AddQuad(target, v + 3, v + 0, v + 4, v + 7);
+            AddQuad(target, v + 4, v + 5, v + 6, v + 7);
+            AddQuad(target, v + 3, v + 2, v + 1, v + 0);
         }
+
+        Mesh mesh = new Mesh { name = objectName + " Mesh" };
+        mesh.indexFormat = vertices.Length > 65535
+            ? UnityEngine.Rendering.IndexFormat.UInt32
+            : UnityEngine.Rendering.IndexFormat.UInt16;
+        mesh.vertices = vertices;
+        mesh.subMeshCount = 2;
+        mesh.SetTriangles(lightTriangles, 0);
+        mesh.SetTriangles(redTriangles, 1);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        GameObject barrier = new GameObject(objectName);
+        barrier.transform.SetParent(parent, false);
+        barrier.AddComponent<MeshFilter>().sharedMesh = mesh;
+        barrier.AddComponent<MeshRenderer>().sharedMaterials =
+            new[] { barrierLightMaterial, barrierRedMaterial };
+        barrier.AddComponent<MeshCollider>().sharedMesh = mesh;
+    }
+
+    private void AddQuad(System.Collections.Generic.List<int> triangles,
+        int a, int b, int c, int d)
+    {
+        triangles.Add(a);
+        triangles.Add(b);
+        triangles.Add(c);
+        triangles.Add(a);
+        triangles.Add(c);
+        triangles.Add(d);
     }
 
     private void CreateEdgeLines(Transform parent)
