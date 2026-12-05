@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { ASSETS } from './assets.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x9bb8ce);
@@ -24,7 +25,7 @@ sun.shadow.camera.left=-145;sun.shadow.camera.right=145;sun.shadow.camera.top=14
 scene.add(sun);
 const pmrem = new THREE.PMREMGenerator(renderer);
 pmrem.compileEquirectangularShader();
-new RGBELoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/studio_small_09_1k.hdr', hdr => {
+new RGBELoader().load(ASSETS.environment.hdri, hdr => {
   const env = pmrem.fromEquirectangular(hdr).texture;
   scene.environment = env;
   scene.environmentIntensity = 0.85;
@@ -58,11 +59,11 @@ const roadMesh=makeRing(RX-ROAD/2,RZ-ROAD/2,RX+ROAD/2,RZ+ROAD/2,0,asphalt);
 makeRing(RX-ROAD/2+0.35,RZ-ROAD/2+0.35,RX-ROAD/2+0.62,RZ-ROAD/2+0.62,.035,curbWhite);
 makeRing(RX+ROAD/2-0.62,RZ+ROAD/2-0.62,RX+ROAD/2-0.35,RZ+ROAD/2-0.35,.035,curbRed);
 const texLoader=new THREE.TextureLoader();
-const asphaltBase=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_Diffuse.png');
+const asphaltBase=texLoader.load(ASSETS.asphalt.diffuse);
 asphaltBase.colorSpace=THREE.SRGBColorSpace;asphaltBase.wrapS=THREE.RepeatWrapping;asphaltBase.wrapT=THREE.RepeatWrapping;asphaltBase.repeat.set(1,1);
-const asphaltNormal=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_Normal.png');asphaltNormal.wrapS=THREE.RepeatWrapping;asphaltNormal.wrapT=THREE.RepeatWrapping;
-const asphaltRough=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_Roughness.png');asphaltRough.wrapS=THREE.RepeatWrapping;asphaltRough.wrapT=THREE.RepeatWrapping;
-const asphaltAO=texLoader.load('https://raw.githubusercontent.com/pocketagent98-ai/realistic-racing-pack/main/assets/pbr_materials/asphalt_01/asphalt_01_AO.png');
+const asphaltNormal=texLoader.load(ASSETS.asphalt.normal);asphaltNormal.wrapS=THREE.RepeatWrapping;asphaltNormal.wrapT=THREE.RepeatWrapping;
+const asphaltRough=texLoader.load(ASSETS.asphalt.roughness);asphaltRough.wrapS=THREE.RepeatWrapping;asphaltRough.wrapT=THREE.RepeatWrapping;
+const asphaltAO=texLoader.load(ASSETS.asphalt.ambientOcclusion);
 asphaltAO.wrapS=THREE.RepeatWrapping;asphaltAO.wrapT=THREE.RepeatWrapping;
 asphaltAO.repeat.set(1,1);asphaltBase.repeat.set(1,1);asphaltNormal.repeat.set(1,1);asphaltRough.repeat.set(1,1);
 roadMesh.geometry.setAttribute('uv2', roadMesh.geometry.getAttribute('uv'));
@@ -208,7 +209,7 @@ function fallbackCar(){
 fallbackCar();
 const loader=new GLTFLoader();
 // Licensed CC0 assets sourced from public GitHub repositories.
-const kenneyAssetRoot='https://raw.githubusercontent.com/KenneyNL/Starter-Kit-Racing/main/models/';
+const kenneyAssetRoot=ASSETS.scenery.base;
 function loadKenneyScenery(file, placements, targetWidth){
  loader.load(kenneyAssetRoot+file,gltf=>{
   const source=gltf.scene;
@@ -226,15 +227,15 @@ function loadKenneyScenery(file, placements, targetWidth){
   }
  },undefined,()=>console.warn('Scenery asset failed to load:',file));
 }
-loadKenneyScenery('decoration-forest.glb',[
+loadKenneyScenery(ASSETS.scenery.forest,[
  {x:-142,z:-126},{x:0,z:-158},{x:142,z:-126},
  {x:-142,z:126},{x:0,z:158},{x:142,z:126}
 ],42);
-loadKenneyScenery('decoration-tents.glb',[
+loadKenneyScenery(ASSETS.scenery.tents,[
  {x:151,z:-82,rotation:Math.PI/2},{x:151,z:82,rotation:-Math.PI/2}
 ],24);
 
-const modelUrl='https://raw.githubusercontent.com/JaronKBragg7337/spectral-gt-rs/main/spectral_gt_rs_game_ready.glb';
+const modelUrl=ASSETS.vehicle.model;
 loader.load(modelUrl,gltf=>{
  const model=gltf.scene;
  // The CC0 Spectral GT model faces +X; rotate it to the game's +Z forward axis.
