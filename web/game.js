@@ -249,21 +249,26 @@ loader.load(modelUrl,gltf=>{
 },undefined,()=>{document.querySelector('#message').textContent='MRK RACING';});
 
 const DRIVING = {
-  acceleration: 22,
-  coastingDeceleration: 5.5,
-  brakingDeceleration: 34,
+  acceleration: 19,
+  coastingDrag: 1.8,
+  aerodynamicDrag: 0.0028,
+  brakingDeceleration: 30,
   maxSpeed: 58,
-  reverseLimit: -4,
-  steeringAtLowSpeed: 1.5,
-  steeringAtMaxSpeed: 0.78
+  reverseLimit: -3,
+  steeringAtLowSpeed: 1.05,
+  steeringAtMaxSpeed: 0.48,
+  lateralGrip: 7.5,
+  offRoadGrip: 1.7,
+  offRoadDrag: 8.5,
+  offRoadSpeedLimit: 17
 };
-let speed=0,yaw=0,elapsed=0,last=performance.now(),running=false,raceStarted=false,finished=false,orbit=0,pitch=0.24,camDistance=10;
+let speed=0,lateralSpeed=0,yaw=0,elapsed=0,last=performance.now(),running=false,raceStarted=false,finished=false,orbit=0,pitch=0.24,camDistance=10;
 let lap=1,lastAngle=0,lapProgress=0;
 const countdownEl=document.querySelector('#countdown');
 const countdownNumber=document.querySelector('#countdown-number');
 const finishScreen=document.querySelector('#finish-screen');
 function startRace(){
- clearInterval(startRace.interval);speed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;finished=false;raceStarted=false;running=false;
+ clearInterval(startRace.interval);speed=0;lateralSpeed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;finished=false;raceStarted=false;running=false;
  Object.keys(keys).forEach(name=>keys[name]=false);
  carRoot.position.set(RX,0,0);carRoot.rotation.y=0;
  finishScreen.classList.add('hidden');countdownEl.classList.remove('hidden');
@@ -313,16 +318,36 @@ renderer.domElement.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.cla
 
 function formatTime(t){const m=Math.floor(t/60),s=(t%60).toFixed(2).padStart(5,'0');return String(m).padStart(2,'0')+':'+s}
 function update(dt){
- if(keys.gas)speed+=DRIVING.acceleration*dt;else speed-=DRIVING.coastingDeceleration*dt;
- if(keys.brake)speed-=DRIVING.brakingDeceleration*dt;
+ // Approximate the oval's distance from its centerline to select road or runoff grip.
+ const normalized=Math.sqrt((carRoot.position.x/RX)**2+(carRoot.position.z/RZ)**2);
+ const distanceFromCenter=Math.abs(normalized-1)*((RX+RZ)*.5);
+ const onRoad=distanceFromCenter<=ROAD*.58;
+ const grip=onRoad?1:DRIVING.offRoadGrip/DRIVING.lateralGrip;
+ const steerInput=(keys.left?1:0)-(keys.right?1:0);
+
+ // Engine, coasting, aerodynamic drag and brakes act independently.
+ if(keys.gas)speed+=DRIVING.acceleration*dt;
+ else speed-=Math.min(Math.abs(speed),DRIVING.coastingDrag*dt)*Math.sign(speed);
+ speed-=Math.sign(speed)*speed*speed*DRIVING.aerodynamicDrag*dt;
+ if(keys.brake)speed-=Math.sign(speed)*DRIVING.brakingDeceleration*dt;
+ if(!onRoad){
+  speed-=Math.sign(speed)*Math.min(Math.abs(speed),DRIVING.offRoadDrag*dt);
+  speed=THREE.MathUtils.clamp(speed,-DRIVING.offRoadSpeedLimit,DRIVING.offRoadSpeedLimit);
+ }
  speed=THREE.MathUtils.clamp(speed,DRIVING.reverseLimit,DRIVING.maxSpeed);
- const steerInput=(keys.left?1:0)-(keys.right?1:0); // Left and right controls match their directions.
+
+ // Steering response falls with speed; lateral motion is damped by tyre grip.
  const speedRatio=THREE.MathUtils.clamp(Math.abs(speed)/DRIVING.maxSpeed,0,1);
  const steeringRate=THREE.MathUtils.lerp(DRIVING.steeringAtLowSpeed,DRIVING.steeringAtMaxSpeed,speedRatio);
- yaw+=steerInput*dt*steeringRate*(speed>=0?1:-1);
+ if(Math.abs(speed)>.6)yaw+=steerInput*dt*steeringRate*(speed>=0?1:-1)*grip;
+ lateralSpeed+=steerInput*speed*0.16*dt;
+ lateralSpeed*=Math.exp(-(onRoad?DRIVING.lateralGrip:DRIVING.offRoadGrip)*dt);
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ const right=new THREE.Vector3(forward.z,0,-forward.x);
  carRoot.position.addScaledVector(forward,speed*dt);
+ carRoot.position.addScaledVector(right,lateralSpeed*dt);
  carRoot.rotation.y=yaw;
+
  const rx=carRoot.position.x,rz=carRoot.position.z;
  const approx=Math.atan2(rz/RZ,rx/RX);
  let angleDelta=approx-lastAngle;
@@ -332,15 +357,10 @@ function update(dt){
  lastAngle=approx;
  const completedLaps=Math.floor(Math.max(0,lapProgress)/(Math.PI*2));
  lap=Math.min(3,completedLaps+1);
- if(completedLaps>=3&&!finished){speed=0;running=false;raceStarted=false;finished=true;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI';document.querySelector('#result-time').textContent=formatTime(elapsed);finishScreen.classList.remove('hidden')}
+ if(completedLaps>=3&&!finished){speed=0;lateralSpeed=0;running=false;raceStarted=false;finished=true;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI';document.querySelector('#result-time').textContent=formatTime(elapsed);finishScreen.classList.remove('hidden')}
  else if(completedLaps>0){document.querySelector('#message').textContent='TUR '+lap}
- // Measure distance from the oval centerline and slow the car on the runoff.
- const normalized=Math.sqrt((rx/RX)**2+(rz/RZ)**2);
- const distanceFromCenter=Math.abs(normalized-1)*((RX+RZ)*.5);
- if(distanceFromCenter>ROAD*.58){speed*=Math.pow(.12,dt);document.querySelector('#message').textContent='PIST SINIRI'}
- else if(document.querySelector('#message').textContent==='PIST SINIRI'){
-  document.querySelector('#message').textContent=lap>1?'TUR '+lap:'BAŞLA!';
- }
+ if(!onRoad)document.querySelector('#message').textContent='PIST SINIRI';
+ else if(document.querySelector('#message').textContent==='PIST SINIRI')document.querySelector('#message').textContent=lap>1?'TUR '+lap:'BAŞLA!';
  carRoot.position.y=.04;
 }
 function animate(now){
