@@ -7,7 +7,7 @@ scene.background = new THREE.Color(0x9bb8ce);
 scene.fog = new THREE.Fog(0x9bb8ce, 115, 360);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 650);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -33,6 +33,18 @@ new RGBELoader().load('https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/stud
 }, undefined, () => pmrem.dispose());
 
 const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+function addInstanced(geometry,material,items,{castShadow=false,receiveShadow=false}={}){
+ if(!items.length)return null;
+ const mesh=new THREE.InstancedMesh(geometry,material,items.length);
+ const temp=new THREE.Object3D();
+ items.forEach((item,index)=>{
+  temp.position.copy(item.position);
+  temp.rotation.set(item.rotationX||0,item.rotationY||0,item.rotationZ||0);
+  if(item.scale)temp.scale.copy(item.scale);else temp.scale.set(1,1,1);
+  temp.updateMatrix();mesh.setMatrixAt(index,temp.matrix);
+ });
+ mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=castShadow;mesh.receiveShadow=receiveShadow;scene.add(mesh);return mesh;
+}
 const grass=mat(0x3e6536), asphalt=mat(0x252a30), curbRed=mat(0xd83a32), curbWhite=mat(0xe2e4e4), rail=mat(0x9da9b3,.55);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
 
@@ -56,12 +68,20 @@ asphaltAO.repeat.set(1,1);asphaltBase.repeat.set(1,1);asphaltNormal.repeat.set(1
 roadMesh.geometry.setAttribute('uv2', roadMesh.geometry.getAttribute('uv'));
 asphalt.map=asphaltBase;asphalt.normalMap=asphaltNormal;asphalt.roughnessMap=asphaltRough;asphalt.aoMap=asphaltAO;
 asphalt.normalScale.set(.5,.5);asphalt.aoMapIntensity=.55;asphalt.needsUpdate=true;roadMesh.material=asphalt;
-// Repeated red/white kerbs and dashed lane markers.
-for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2;const p=ovalPoint(a,0);const next=ovalPoint(a+.006,0);const tangent=next.clone().sub(p).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.16),mat(0xd7d7c8));dash.position.copy(p);dash.position.y=.045;dash.rotation.y=-Math.atan2(tangent.z,tangent.x);scene.add(dash)}
-// Guardrails around the outside, with regularly spaced supports.
-for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,p=ovalPoint(a,ROAD/2+3.1);const q=ovalPoint(a+.025,ROAD/2+3.1);const d=q.distanceTo(p);const post=new THREE.Mesh(new THREE.BoxGeometry(.28,1.35,.28),rail);post.position.copy(p);post.position.y=.7;post.castShadow=true;scene.add(post);if(i%2===0){const beam=new THREE.Mesh(new THREE.BoxGeometry(d*1.25,.28,.2),rail);beam.position.copy(p).add(new THREE.Vector3(0,1.1,0));beam.rotation.y=-Math.atan2(q.z-p.z,q.x-p.x);scene.add(beam)}}
-// Forest scenery is loaded from the external Kenney racing asset pack.
-for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const p=ovalPoint(a,ROAD/2+9);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,7,8),rail);pole.position.set(p.x,3.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.3,.1,.12),rail);arm.position.set(p.x,6.9,p.z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.6,.15,.5),mat(0xffe2a0,.35));lamp.position.set(p.x,6.8,p.z);scene.add(lamp)}
+// Lane markings: one draw call for the full dashed center line.
+const laneMat=mat(0xd7d7c8),laneGeo=new THREE.BoxGeometry(2.3,.045,.16),laneItems=[];
+for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2,p=ovalPoint(a,0),q=ovalPoint(a+.006,0),t=q.clone().sub(p).normalize();p.y=.045;laneItems.push({position:p,rotationY:-Math.atan2(t.z,t.x)});}
+addInstanced(laneGeo,laneMat,laneItems);
+// Guardrail supports and beams are batched into two instanced meshes.
+const railPostItems=[],railBeamItems=[],railPostGeo=new THREE.BoxGeometry(.28,1.35,.28),railBeamGeo=new THREE.BoxGeometry(3.2,.28,.2);
+for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,p=ovalPoint(a,ROAD/2+3.1),q=ovalPoint(a+.025,ROAD/2+3.1),d=q.distanceTo(p);p.y=.7;railPostItems.push({position:p});if(i%2===0){const beamPos=p.clone();beamPos.y=1.1;railBeamItems.push({position:beamPos,rotationY:-Math.atan2(q.z-p.z,q.x-p.x),scale:new THREE.Vector3(d*1.25/3.2,1,1)});}}
+addInstanced(railPostGeo,rail,railPostItems);addInstanced(railBeamGeo,rail,railBeamItems);
+// Lamp posts, arms and fixtures are instanced separately to reduce draw calls.
+const lampPoleItems=[],lampArmItems=[],lampFixtureItems=[];
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2,p=ovalPoint(a,ROAD/2+9);lampPoleItems.push({position:new THREE.Vector3(p.x,3.5,p.z)});lampArmItems.push({position:new THREE.Vector3(p.x,6.9,p.z)});lampFixtureItems.push({position:new THREE.Vector3(p.x,6.8,p.z)});}
+addInstanced(new THREE.CylinderGeometry(.08,.13,7,8),rail,lampPoleItems);
+addInstanced(new THREE.BoxGeometry(1.3,.1,.12),rail,lampArmItems);
+addInstanced(new THREE.BoxGeometry(.6,.15,.5),mat(0xffe2a0,.35),lampFixtureItems);
 // Start gantry.
 const gateMat=mat(0xe5e8ea,.45),red=mat(0xd92f2b,.45);
 for(const x of [-9,9]){const post=new THREE.Mesh(new THREE.BoxGeometry(.65,5,.65),gateMat);post.position.set(RX+x,2.5,0);post.castShadow=true;scene.add(post)}
@@ -71,16 +91,12 @@ const sign=new THREE.Mesh(new THREE.BoxGeometry(7,1.1,.2),mat(0x111923));sign.po
 
 /* Circuit upgrade: striped kerbs, grandstands and pit complex. */
 const kerbRed=mat(0xd52b2b,.72),kerbWhite=mat(0xf0f0eb,.72);
+const kerbRedItems=[],kerbWhiteItems=[],kerbGeo=new THREE.BoxGeometry(2.15,.16,.92);
 for(let i=0;i<SEG;i+=3){
-  const a=i/SEG*Math.PI*2,p=ovalPoint(a,0),q=ovalPoint(a+.006,0);
-  const tangent=q.clone().sub(p).normalize();
-  const angle=-Math.atan2(tangent.z,tangent.x);
-  for(const side of [-1,1]){
-    const k=ovalPoint(a,side*(ROAD/2-.48));
-    const block=new THREE.Mesh(new THREE.BoxGeometry(2.15,.16,.92),Math.floor(i/3)%2===0?kerbRed:kerbWhite);
-    block.position.set(k.x,.11,k.z);block.rotation.y=angle;block.receiveShadow=true;scene.add(block);
-  }
+  const a=i/SEG*Math.PI*2,p=ovalPoint(a,0),q=ovalPoint(a+.006,0),t=q.clone().sub(p).normalize(),angle=-Math.atan2(t.z,t.x);
+  for(const side of [-1,1]){const k=ovalPoint(a,side*(ROAD/2-.48));k.y=.11;const item={position:k,rotationY:angle};(Math.floor(i/3)%2===0?kerbRedItems:kerbWhiteItems).push(item);}
 }
+addInstanced(kerbGeo,kerbRed,kerbRedItems,{receiveShadow:true});addInstanced(kerbGeo,kerbWhite,kerbWhiteItems,{receiveShadow:true});
 // Modern pit building, garage bays and glass race-control level.
 const concrete=mat(0x9da8ae,.72),darkGlass=new THREE.MeshStandardMaterial({color:0x183044,metalness:.35,roughness:.18}),roofMat=mat(0x303a43,.5);
 const pit=new THREE.Group();pit.position.set(119,0,-3);scene.add(pit);
@@ -121,40 +137,31 @@ makeRing(RX+ROAD/2+.05,RZ+ROAD/2+.05,RX+ROAD/2+.24,RZ+ROAD/2+.24,.045,whiteLine)
 
 // Trackside sponsor panels, placed tangent to the circuit with alternating race colors.
 const boardWhite=mat(0xf2f3ed,.55),boardRed=mat(0xd52d2d,.55),boardDark=mat(0x18232d,.55);
+const boardRedItems=[],boardWhiteItems=[],boardDarkItems=[],boardStripeRedItems=[],boardStripeWhiteItems=[],boardLegItems=[];
 for(let i=0;i<28;i++){
-  const a=i/28*Math.PI*2;
-  const p=ovalPoint(a,ROAD/2+14.2);
-  const q=ovalPoint(a+.008,ROAD/2+14.2);
-  const tangent=q.clone().sub(p).normalize();
-  const panel=new THREE.Group();
-  panel.position.set(p.x,1.35,p.z);
-  panel.rotation.y=-Math.atan2(tangent.z,tangent.x);
-  const face=new THREE.Mesh(new THREE.BoxGeometry(6.2,1.25,.18),i%3===0?boardRed:(i%3===1?boardWhite:boardDark));
-  face.castShadow=true;panel.add(face);
-  const stripe=new THREE.Mesh(new THREE.BoxGeometry(6.2,.12,.2),i%2?boardRed:boardWhite);
-  stripe.position.y=-.48;panel.add(stripe);
-  const legMat=rail;
-  for(const x of [-2.65,2.65]){
-    const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,1.25,.12),legMat);
-    leg.position.set(x,-.95,0);panel.add(leg);
-  }
-  scene.add(panel);
+  const a=i/28*Math.PI*2,p=ovalPoint(a,ROAD/2+14.2),q=ovalPoint(a+.008,ROAD/2+14.2),t=q.clone().sub(p).normalize(),angle=-Math.atan2(t.z,t.x);
+  const center=new THREE.Vector3(p.x,1.35,p.z),faceItem={position:center,rotationY:angle};
+  (i%3===0?boardRedItems:(i%3===1?boardWhiteItems:boardDarkItems)).push(faceItem);
+  const stripePos=center.clone();stripePos.y-=.48;(i%2?boardStripeRedItems:boardStripeWhiteItems).push({position:stripePos,rotationY:angle});
+  for(const x of [-2.65,2.65]){const legPos=center.clone();legPos.x+=Math.cos(angle)*x;legPos.z-=Math.sin(angle)*x;legPos.y-=.95;boardLegItems.push({position:legPos,rotationY:angle});}
 }
+const boardGeo=new THREE.BoxGeometry(6.2,1.25,.18),stripeGeo=new THREE.BoxGeometry(6.2,.12,.2),legGeo=new THREE.BoxGeometry(.12,1.25,.12);
+addInstanced(boardGeo,boardRed,boardRedItems);addInstanced(boardGeo,boardWhite,boardWhiteItems);addInstanced(boardGeo,boardDark,boardDarkItems);
+addInstanced(stripeGeo,boardRed,boardStripeRedItems);addInstanced(stripeGeo,boardWhite,boardStripeWhiteItems);addInstanced(legGeo,rail,boardLegItems);
 
 // Add a visible spectator crowd to both grandstands.
 const crowdMats=[mat(0xd83b35,.8),mat(0xf0c64d,.8),mat(0x2f6ca6,.8),mat(0xe9ecef,.8),mat(0x222b35,.8),mat(0x45a06a,.8)];
+const crowdItems=crowdMats.map(()=>[]),personGeo=new THREE.CylinderGeometry(.11,.14,1,5);
 for(const zSide of [-1,1]){
   for(let row=0;row<6;row++){
     for(let i=0;i<48;i++){
-      const x=-35+i*1.48+((row%2)*.35);
-      const z=zSide*(78-4.5+row*1.05);
-      const h=.32+((i*7+row*3)%5)*.045;
-      const person=new THREE.Mesh(new THREE.CylinderGeometry(.11,.14,h,5),crowdMats[(i*3+row*5)%crowdMats.length]);
-      person.position.set(x,2.35+row*.48+h*.5,z);
-      person.castShadow=true;scene.add(person);
+      const x=-35+i*1.48+((row%2)*.35),z=zSide*(78-4.5+row*1.05),h=.32+((i*7+row*3)%5)*.045;
+      const materialIndex=(i*3+row*5)%crowdMats.length;
+      crowdItems[materialIndex].push({position:new THREE.Vector3(x,2.35+row*.48+h*.5,z),scale:new THREE.Vector3(1,h,1)});
     }
   }
 }
+crowdItems.forEach((items,index)=>addInstanced(personGeo,crowdMats[index],items));
 
 // Pit-lane apron, parking bays and a compact race-control tower.
 const pitApron=mat(0x454d54,.95),parkingLine=mat(0xe8e8df,.8);
@@ -187,6 +194,9 @@ for(let i=0;i<13;i++){
   scene.add(cloud);
 }
 
+const debugStats=new URLSearchParams(location.search).has('debug')?document.createElement('div'):null;
+let lastStatsUpdate=0;
+if(debugStats){debugStats.id='render-stats';debugStats.style.cssText='position:absolute;z-index:6;left:8px;bottom:8px;padding:6px 9px;border-radius:6px;background:#06101ddd;color:#b9f6cf;font:11px monospace;pointer-events:none';debugStats.textContent='Render ölçümü hazırlanıyor';document.querySelector('#game').append(debugStats);}
 const carRoot=new THREE.Group();scene.add(carRoot);
 let carModel=null;
 function fallbackCar(){
@@ -335,6 +345,7 @@ function update(dt){
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
  if(running&&raceStarted&&!finished){update(dt);if(running&&raceStarted&&!finished)elapsed+=dt}
+ if(debugStats&&now-lastStatsUpdate>250){lastStatsUpdate=now;debugStats.textContent=`Çizim: ${renderer.info.render.calls} | Üçgen: ${renderer.info.render.triangles.toLocaleString('tr-TR')}`;}
  const speedKmh=Math.round(Math.abs(speed)*3.6);
  const gear=speedKmh<2?'N':speedKmh<35?'1':speedKmh<70?'2':speedKmh<110?'3':speedKmh<155?'4':speedKmh<195?'5':'6';
  document.querySelector('#gear').textContent=gear;
@@ -350,5 +361,5 @@ function animate(now){
 }
 requestAnimationFrame(animate);
 startRace();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
 document.querySelector('#loading').style.opacity='0';setTimeout(()=>document.querySelector('#loading')?.remove(),450);
