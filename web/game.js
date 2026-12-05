@@ -263,12 +263,12 @@ const DRIVING = {
   offRoadSpeedLimit: 17
 };
 let speed=0,lateralSpeed=0,yaw=0,elapsed=0,last=performance.now(),running=false,raceStarted=false,finished=false,orbit=0,pitch=0.24,camDistance=10;
-let lap=1,lastAngle=0,lapProgress=0,playerFinishedAt=null,finishOrder=0;
+let lap=1,lastAngle=0,lapProgress=0,playerFinishedAt=null,playerFinishPosition=null,finishOrder=0;
 const countdownEl=document.querySelector('#countdown');
 const countdownNumber=document.querySelector('#countdown-number');
 const finishScreen=document.querySelector('#finish-screen');
 function startRace(){
- clearInterval(startRace.interval);speed=0;lateralSpeed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;playerFinishedAt=null;finishOrder=0;finished=false;raceStarted=false;running=false;
+ clearInterval(startRace.interval);speed=0;lateralSpeed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;playerFinishedAt=null;playerFinishPosition=null;finishOrder=0;finished=false;raceStarted=false;running=false;
  Object.keys(keys).forEach(name=>keys[name]=false);
  rivals.forEach((rival,index)=>{rival.progress=-.48*(index+1);rival.phase=index*1.7;rival.lane=rival.homeLane;rival.targetLane=rival.homeLane;rival.finishedAt=null;rival.finishPosition=null;updateRivalPosition(rival)});
  carRoot.position.set(RX,0,0);carRoot.rotation.y=0;
@@ -428,19 +428,25 @@ function update(dt){
  lastAngle=approx;
  const completedLaps=Math.floor(Math.max(0,lapProgress)/(Math.PI*2));
  lap=Math.min(3,completedLaps+1);
- if(completedLaps>=3&&!finished){speed=0;lateralSpeed=0;running=false;raceStarted=false;finished=true;playerFinishedAt=elapsed;const finalStandings=getStandings();const playerPlace=finalStandings.findIndex(entry=>entry.id==='player')+1;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI';document.querySelector('#result-time').textContent=formatTime(elapsed);document.querySelector('#result-position').textContent=playerPlace+'. SIRA';document.querySelector('#result-detail').textContent=playerPlace===1?'MÜKEMMEL YARIŞ!':playerPlace===2?'PODYUMDA!':playerPlace===3?'SONRAKİ YARIŞTA DAHA İYİ!':'YARIŞI TAMAMLA, DAHA İYİSİNİ YAP!';finishScreen.classList.remove('hidden')}
+ if(completedLaps>=3&&!finished){speed=0;lateralSpeed=0;running=false;raceStarted=false;finished=true;playerFinishedAt=elapsed;playerFinishPosition=++finishOrder;const finalStandings=getStandings();const playerPlace=finalStandings.findIndex(entry=>entry.id==='player')+1;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI';document.querySelector('#result-time').textContent=formatTime(elapsed);document.querySelector('#result-position').textContent=playerPlace+'. SIRA';document.querySelector('#result-detail').textContent=playerPlace===1?'MÜKEMMEL YARIŞ!':playerPlace===2?'PODYUMDA!':playerPlace===3?'PODYUMDA!':'YARIŞI TAMAMLADIN';renderFinalStandings(finalStandings);finishScreen.classList.remove('hidden')}
  else if(completedLaps>0){document.querySelector('#message').textContent='TUR '+lap}
  if(!onRoad)document.querySelector('#message').textContent='PIST SINIRI';
  else if(document.querySelector('#message').textContent==='PIST SINIRI')document.querySelector('#message').textContent=lap>1?'TUR '+lap:'BAŞLA!';
  carRoot.position.y=.04;
 }
 function getStandings(){
- const entries=[{id:'player',progress:lapProgress,finished:finished,finishedAt:playerFinishedAt,finishPosition:null},...rivals.map((rival,index)=>({id:'rival-'+index,progress:rival.progress,finished:rival.finishedAt!==null,finishedAt:rival.finishedAt,finishPosition:rival.finishPosition}))];
+ const entries=[{id:'player',progress:lapProgress,finished:finished,finishedAt:playerFinishedAt,finishPosition:playerFinishPosition},...rivals.map((rival,index)=>({id:'rival-'+index,progress:rival.progress,finished:rival.finishedAt!==null,finishedAt:rival.finishedAt,finishPosition:rival.finishPosition}))];
  return entries.sort((a,b)=>{
   if(a.finished&&b.finished)return a.finishPosition-b.finishPosition;
   if(a.finished!==b.finished)return a.finished?-1:1;
   return b.progress-a.progress;
  });
+}
+
+function renderFinalStandings(standings){
+ const list=document.querySelector('#final-standings');list.replaceChildren();
+ const names={'player':'SEN','rival-0':'NOVA','rival-1':'VORTEX','rival-2':'APEX'};
+ standings.forEach((entry,index)=>{const row=document.createElement('li');const place=document.createElement('b');place.textContent=String(index+1);const name=document.createElement('span');name.textContent=names[entry.id]||'RAKİP';const time=document.createElement('small');time.textContent=entry.finished&&entry.finishedAt!==null?formatTime(entry.finishedAt):'FİNİŞ YOK';row.append(place,name,time);if(entry.id==='player')row.classList.add('you');list.append(row);});
 }
 function updateLeaderboard(){
  const standings=getStandings();
