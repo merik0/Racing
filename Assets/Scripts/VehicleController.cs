@@ -13,6 +13,7 @@ public class VehicleController : MonoBehaviour
     [Min(100f)] public float brakeTorque = 2600f;
     [Range(10f, 45f)] public float maxSteerAngle = 30f;
     [Min(30f)] public float maxSpeedKph = 210f;
+    [Min(5f)] public float maxReverseSpeedKph = 35f;
     [Range(0.1f, 1f)] public float steeringResponse = 0.75f;
     [Range(0f, 1f)] public float highSpeedSteerFactor = 0.42f;
     public Vector3 centerOfMass = new Vector3(0f, -0.45f, 0.02f);
@@ -94,15 +95,34 @@ public class VehicleController : MonoBehaviour
         float steerAngle = smoothedSteer * maxSteerAngle * steerLimit;
         frontLeft.steerAngle = frontRight.steerAngle = steerAngle;
 
-        float speedFactor = Mathf.Clamp01(1f - SpeedKph / safeMaxSpeed);
-        // Braking takes priority if the player presses gas and brake together.
-        // This avoids fighting motor torque against all four brake colliders.
-        float driveInput = throttle * (1f - brake);
-        float requestedTorque = driveInput * motorTorque * speedFactor;
+        float forwardSpeed = transform.InverseTransformDirection(body.velocity).z;
+        bool reverseRequested = brake > 0.05f && forwardSpeed <= 1.5f;
+
+        float requestedTorque;
+        float braking;
+        if (reverseRequested)
+        {
+            // Holding BRAKE while stopped selects reverse. Reverse is limited
+            // separately so the same button remains useful as a normal brake
+            // while the car is moving forward.
+            float reverseSpeedKph = Mathf.Max(0f, -forwardSpeed) * 3.6f;
+            float reverseSpeedFactor = Mathf.Clamp01(
+                1f - reverseSpeedKph / Mathf.Max(5f, maxReverseSpeedKph));
+            requestedTorque = -brake * motorTorque * reverseSpeedFactor;
+            braking = 0f;
+        }
+        else
+        {
+            float speedFactor = Mathf.Clamp01(1f - SpeedKph / safeMaxSpeed);
+            // Braking takes priority if the player presses gas and brake together.
+            float driveInput = throttle * (1f - brake);
+            requestedTorque = driveInput * motorTorque * speedFactor;
+            braking = brake * brakeTorque;
+        }
+
         rearLeft.motorTorque = requestedTorque * GetTractionFactor(rearLeft);
         rearRight.motorTorque = requestedTorque * GetTractionFactor(rearRight);
 
-        float braking = brake * brakeTorque;
         frontLeft.brakeTorque = frontRight.brakeTorque = braking;
         rearLeft.brakeTorque = rearRight.brakeTorque = braking;
 
@@ -116,23 +136,15 @@ public class VehicleController : MonoBehaviour
         if (tractionControl <= 0f)
             return 1f;
 
-        // Compare each driven wheel with the car's forward speed. Comparing
-        // left and right RPM directly would incorrectly cut power in normal turns.
         if (!wheel.isGrounded)
             return 0f;
 
         float vehicleSpeed = Mathf.Abs(transform.InverseTransformDirection(body.velocity).z);
-
-        // Do not cut torque during launch: at very low vehicle speed even
-        // normal wheel rotation creates an exaggerated slip ratio.
         if (vehicleSpeed < 4f)
             return 1f;
 
         float wheelSurfaceSpeed = Mathf.Abs(wheel.rpm) * (2f * Mathf.PI * wheel.radius / 60f);
         float slipRatio = Mathf.Max(0f, wheelSurfaceSpeed - vehicleSpeed) / Mathf.Max(vehicleSpeed, 4f);
-
-        // Keep a small torque floor so traction control reduces wheelspin
-        // without creating a feedback loop that prevents acceleration.
         return Mathf.Clamp(1f - slipRatio * tractionControl, 0.35f, 1f);
     }
 
