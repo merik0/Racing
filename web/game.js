@@ -277,8 +277,30 @@ function startRace(){
  startRace.interval=setInterval(()=>{count--;if(count>0){countdownNumber.textContent=String(count)}else{clearInterval(startRace.interval);countdownEl.classList.add('hidden');raceStarted=true;running=true;last=performance.now();document.querySelector('#message').textContent='BAŞLA!'}},850);
 }
 const keys={left:false,right:false,gas:false,brake:false};
+const activeControlPointers=new Map();
 const setControl=(name,value)=>{if(name in keys)keys[name]=value};
-document.querySelectorAll('[data-control]').forEach(b=>{const n=b.dataset.control;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);b.classList.add('active');setControl(n,true)});const off=()=>{b.classList.remove('active');setControl(n,false)};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
+const releaseControlPointer=pointerId=>{
+ const name=activeControlPointers.get(pointerId);
+ if(!name)return;
+ activeControlPointers.delete(pointerId);
+ const stillHeld=[...activeControlPointers.values()].includes(name);
+ if(!stillHeld){setControl(name,false);document.querySelector('[data-control="'+name+'"]')?.classList.remove('active');}
+};
+document.querySelectorAll('[data-control]').forEach(button=>{
+ const name=button.dataset.control;
+ button.addEventListener('pointerdown',event=>{
+  event.preventDefault();
+  activeControlPointers.set(event.pointerId,name);
+  setControl(name,true);button.classList.add('active');
+  try{button.setPointerCapture(event.pointerId)}catch(_){}
+ });
+ button.addEventListener('contextmenu',event=>event.preventDefault());
+ button.addEventListener('lostpointercapture',event=>releaseControlPointer(event.pointerId));
+});
+addEventListener('pointerup',event=>releaseControlPointer(event.pointerId));
+addEventListener('pointercancel',event=>releaseControlPointer(event.pointerId));
+addEventListener('blur',()=>{activeControlPointers.clear();Object.keys(keys).forEach(name=>setControl(name,false));document.querySelectorAll('[data-control]').forEach(button=>button.classList.remove('active'));});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){activeControlPointers.clear();Object.keys(keys).forEach(name=>setControl(name,false));document.querySelectorAll('[data-control]').forEach(button=>button.classList.remove('active'));}});
 addEventListener('keydown',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=true;if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=true;if(e.code==='ArrowUp'||e.code==='KeyW')keys.gas=true;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')keys.brake=true});
 addEventListener('keyup',e=>{if(e.code==='ArrowLeft'||e.code==='KeyA')keys.left=false;if(e.code==='ArrowRight'||e.code==='KeyD')keys.right=false;if(e.code==='ArrowUp'||e.code==='KeyW')keys.gas=false;if(e.code==='ArrowDown'||e.code==='KeyS'||e.code==='Space')keys.brake=false});
 document.querySelector('#pause').onclick=()=>{running=false;document.querySelector('#pause-screen').classList.remove('hidden')};
@@ -400,7 +422,10 @@ function update(dt){
  if(keys.gas)speed+=DRIVING.acceleration*dt;
  else speed-=Math.min(Math.abs(speed),DRIVING.coastingDrag*dt)*Math.sign(speed);
  speed-=Math.sign(speed)*speed*speed*DRIVING.aerodynamicDrag*dt;
- if(keys.brake)speed-=Math.sign(speed)*DRIVING.brakingDeceleration*dt;
+ if(keys.brake){
+  const brakeStep=DRIVING.brakingDeceleration*dt;
+  speed=Math.abs(speed)<=brakeStep?0:speed-Math.sign(speed)*brakeStep;
+ }
  if(!onRoad){
   speed-=Math.sign(speed)*Math.min(Math.abs(speed),DRIVING.offRoadDrag*dt);
   speed=THREE.MathUtils.clamp(speed,-DRIVING.offRoadSpeedLimit,DRIVING.offRoadSpeedLimit);
