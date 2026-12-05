@@ -27,6 +27,7 @@ public class ProceduralTrack : MonoBehaviour
     private Material foliageMaterial;
     private Material poleMaterial;
     private Material lampMaterial;
+    private Material billboardMaterial;
 
     private void Start()
     {
@@ -46,6 +47,7 @@ public class ProceduralTrack : MonoBehaviour
         foliageMaterial = MakeMaterial("MRK Trackside Foliage", new Color(0.09f, 0.24f, 0.1f));
         poleMaterial = MakeMaterial("MRK Light Poles", new Color(0.24f, 0.27f, 0.3f));
         lampMaterial = MakeMaterial("MRK Track Lamps", new Color(0.95f, 0.83f, 0.55f));
+        billboardMaterial = MakeMaterial("MRK Racing Billboard", new Color(0.035f, 0.09f, 0.18f));
 
         Transform oldTrack = transform.Find("Generated Circuit");
         if (oldTrack)
@@ -64,6 +66,7 @@ public class ProceduralTrack : MonoBehaviour
         CreateStartFinishMarking(root.transform);
         CreateRaceGates(root.transform);
         CreateTracksideScenery(root.transform);
+        CreateTracksideBillboards(root.transform);
     }
 
     private void CreateGround(Transform parent)
@@ -433,6 +436,63 @@ public class ProceduralTrack : MonoBehaviour
             Collider lampCollider = lamp.GetComponent<Collider>();
             if (lampCollider) Destroy(lampCollider);
         }
+    }
+
+    private void CreateTracksideBillboards(Transform parent)
+    {
+        // Simple in-game MRK branding gives the circuit a finished race-event feel.
+        // These are lightweight primitives and do not depend on external textures.
+        const int boardCount = 8;
+        for (int i = 0; i < boardCount; i++)
+        {
+            float angle = (i + 0.5f) * Mathf.PI * 2f / boardCount;
+            Vector3 outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)).normalized;
+            Vector3 position = CenterAt(angle) + outward * (roadWidth * 0.5f + 17f);
+            Quaternion facing = Quaternion.LookRotation(-outward, Vector3.up);
+
+            GameObject board = new GameObject("MRK Racing Track Billboard");
+            board.transform.SetParent(parent, false);
+            board.transform.position = position + Vector3.up * 3.2f;
+            board.transform.rotation = facing;
+
+            CreateBillboardPart(board.transform, "Billboard Panel",
+                new Vector3(0f, 0f, 0f), new Vector3(7.5f, 1.8f, 0.22f),
+                billboardMaterial);
+            CreateBillboardPart(board.transform, "Billboard Red Stripe",
+                new Vector3(0f, -0.72f, -0.13f), new Vector3(7.5f, 0.16f, 0.08f),
+                barrierRedMaterial);
+            CreateBillboardPart(board.transform, "Billboard Left Support",
+                new Vector3(-2.8f, -2.05f, 0f), new Vector3(0.18f, 2.3f, 0.18f),
+                poleMaterial);
+            CreateBillboardPart(board.transform, "Billboard Right Support",
+                new Vector3(2.8f, -2.05f, 0f), new Vector3(0.18f, 2.3f, 0.18f),
+                poleMaterial);
+
+            GameObject labelObject = new GameObject("MRK Racing Billboard Text");
+            labelObject.transform.SetParent(board.transform, false);
+            labelObject.transform.localPosition = new Vector3(0f, 0.08f, -0.14f);
+            TextMesh label = labelObject.AddComponent<TextMesh>();
+            label.text = "MRK RACING";
+            label.anchor = TextAnchor.MiddleCenter;
+            label.alignment = TextAlignment.Center;
+            label.fontSize = 48;
+            label.characterSize = 0.12f;
+            label.color = Color.white;
+            label.fontStyle = FontStyle.Bold;
+        }
+    }
+
+    private void CreateBillboardPart(Transform parent, string partName,
+        Vector3 localPosition, Vector3 scale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = partName;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = scale;
+        part.GetComponent<Renderer>().sharedMaterial = material;
+        Collider solid = part.GetComponent<Collider>();
+        if (solid) Destroy(solid);
     }
 
     private Vector3 CenterAt(float angle)
