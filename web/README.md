@@ -35,7 +35,7 @@ The current player model is Spectral GT RS. The earlier Car Concept attribution 
 
 - A 3-2-1 countdown starts each race and resets the player car and lap timer.
 - The three-lap prototype displays a finish screen with the completed race time and a one-tap restart.
-- This is still an early prototype: the current oval lap detection is angle-based, and the three AI opponents follow a simple oval racing line at slightly different speeds. They do not yet use collision avoidance, overtaking decisions, or checkpoint-based race rules. Proper checkpoint validation and a fully modeled circuit remain planned.
+- This is still an early prototype: the current oval lap detection is angle-based. The three AI opponents can choose among five lateral lanes, look for nearby traffic including the player, move toward an open lane, and slow down when no lane is clear. This is a lightweight avoidance and passing prototype, not full vehicle-to-vehicle collision physics or advanced racing strategy. Proper checkpoint validation and a fully modeled circuit remain planned.
 
 ## Current status
 
