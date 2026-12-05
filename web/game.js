@@ -254,7 +254,7 @@ const DRIVING = {
   aerodynamicDrag: 0.0028,
   brakingDeceleration: 30,
   maxSpeed: 58,
-  reverseLimit: -3,
+  reverseLimit: -12,\n  reverseAcceleration: 9,
   steeringAtLowSpeed: 1.05,
   steeringAtMaxSpeed: 0.48,
   lateralGrip: 7.5,
@@ -418,14 +418,21 @@ function update(dt){
  const grip=onRoad?1:DRIVING.offRoadGrip/DRIVING.lateralGrip;
  const steerInput=(keys.left?1:0)-(keys.right?1:0);
 
- // Engine, coasting, aerodynamic drag and brakes act independently.
- if(keys.gas)speed+=DRIVING.acceleration*dt;
- else speed-=Math.min(Math.abs(speed),DRIVING.coastingDrag*dt)*Math.sign(speed);
- speed-=Math.sign(speed)*speed*speed*DRIVING.aerodynamicDrag*dt;
- if(keys.brake){
-  const brakeStep=DRIVING.brakingDeceleration*dt;
-  speed=Math.abs(speed)<=brakeStep?0:speed-Math.sign(speed)*brakeStep;
+ // Gas accelerates forward; brake slows the car and selects reverse after stopping.
+ if(keys.gas){
+  if(speed<0){speed=Math.min(0,speed+DRIVING.brakingDeceleration*dt);}
+  else speed+=DRIVING.acceleration*dt;
+ }else if(keys.brake){
+  if(speed>0){
+   const brakeStep=DRIVING.brakingDeceleration*dt;
+   speed=Math.max(0,speed-brakeStep);
+  }else{
+   speed=Math.max(DRIVING.reverseLimit,speed-DRIVING.reverseAcceleration*dt);
+  }
+ }else{
+  speed-=Math.min(Math.abs(speed),DRIVING.coastingDrag*dt)*Math.sign(speed);
  }
+ speed-=Math.sign(speed)*speed*speed*DRIVING.aerodynamicDrag*dt;
  if(!onRoad){
   speed-=Math.sign(speed)*Math.min(Math.abs(speed),DRIVING.offRoadDrag*dt);
   speed=THREE.MathUtils.clamp(speed,-DRIVING.offRoadSpeedLimit,DRIVING.offRoadSpeedLimit);
