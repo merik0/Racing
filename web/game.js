@@ -60,7 +60,8 @@ asphalt.normalScale.set(.5,.5);asphalt.aoMapIntensity=.55;asphalt.needsUpdate=tr
 for(let i=0;i<SEG;i+=2){const a=i/SEG*Math.PI*2;const p=ovalPoint(a,0);const next=ovalPoint(a+.006,0);const tangent=next.clone().sub(p).normalize();const dash=new THREE.Mesh(new THREE.BoxGeometry(2.3,.045,.16),mat(0xd7d7c8));dash.position.copy(p);dash.position.y=.045;dash.rotation.y=-Math.atan2(tangent.z,tangent.x);scene.add(dash)}
 // Guardrails around the outside, with regularly spaced supports.
 for(let i=0;i<SEG;i++){const a=i/SEG*Math.PI*2,p=ovalPoint(a,ROAD/2+3.1);const q=ovalPoint(a+.025,ROAD/2+3.1);const d=q.distanceTo(p);const post=new THREE.Mesh(new THREE.BoxGeometry(.28,1.35,.28),rail);post.position.copy(p);post.position.y=.7;post.castShadow=true;scene.add(post);if(i%2===0){const beam=new THREE.Mesh(new THREE.BoxGeometry(d*1.25,.28,.2),rail);beam.position.copy(p).add(new THREE.Vector3(0,1.1,0));beam.rotation.y=-Math.atan2(q.z-p.z,q.x-p.x);scene.add(beam)}}
-// Forest scenery is loaded from the external CC0 Kenney racing asset pack.\nfor(let i=0;i<18;i++){const a=i/18*Math.PI*2;const p=ovalPoint(a,ROAD/2+9);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,7,8),rail);pole.position.set(p.x,3.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.3,.1,.12),rail);arm.position.set(p.x,6.9,p.z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.6,.15,.5),mat(0xffe2a0,.35));lamp.position.set(p.x,6.8,p.z);scene.add(lamp)}
+// Forest scenery is loaded from the external Kenney racing asset pack.
+for(let i=0;i<18;i++){const a=i/18*Math.PI*2;const p=ovalPoint(a,ROAD/2+9);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.08,.13,7,8),rail);pole.position.set(p.x,3.5,p.z);scene.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(1.3,.1,.12),rail);arm.position.set(p.x,6.9,p.z);scene.add(arm);const lamp=new THREE.Mesh(new THREE.BoxGeometry(.6,.15,.5),mat(0xffe2a0,.35));lamp.position.set(p.x,6.8,p.z);scene.add(lamp)}
 // Start gantry.
 const gateMat=mat(0xe5e8ea,.45),red=mat(0xd92f2b,.45);
 for(const x of [-9,9]){const post=new THREE.Mesh(new THREE.BoxGeometry(.65,5,.65),gateMat);post.position.set(RX+x,2.5,0);post.castShadow=true;scene.add(post)}
@@ -107,7 +108,8 @@ function grandstand(z){
  }
 }
 grandstand(-78);grandstand(78);
-// Distant forest and paddock props are loaded from the Kenney CC0 asset pack below.\n
+// Distant forest and paddock props are loaded from the Kenney asset pack below.
+
 
 /* MRK Racing environment pass: proper runoff, track furniture, spectators and paddock detail. */
 // Broad gravel runoff and a clean outer grass shoulder make the circuit read clearly.
@@ -235,6 +237,15 @@ loader.load(modelUrl,gltf=>{
  carRoot.clear();carRoot.add(model);carModel=model;
 },undefined,()=>{document.querySelector('#message').textContent='MRK RACING';});
 
+const DRIVING = {
+  acceleration: 22,
+  coastingDeceleration: 5.5,
+  brakingDeceleration: 34,
+  maxSpeed: 58,
+  reverseLimit: -4,
+  steeringAtLowSpeed: 1.5,
+  steeringAtMaxSpeed: 0.78
+};
 let speed=0,yaw=0,elapsed=0,last=performance.now(),running=false,raceStarted=false,finished=false,orbit=0,pitch=0.24,camDistance=10;
 let lap=1,lastAngle=0,lapProgress=0;
 const countdownEl=document.querySelector('#countdown');
@@ -242,6 +253,7 @@ const countdownNumber=document.querySelector('#countdown-number');
 const finishScreen=document.querySelector('#finish-screen');
 function startRace(){
  clearInterval(startRace.interval);speed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;finished=false;raceStarted=false;running=false;
+ Object.keys(keys).forEach(name=>keys[name]=false);
  carRoot.position.set(RX,0,0);carRoot.rotation.y=0;
  finishScreen.classList.add('hidden');countdownEl.classList.remove('hidden');
  let count=3;countdownNumber.textContent=String(count);document.querySelector('#message').textContent='HAZIR OL';
@@ -290,12 +302,13 @@ renderer.domElement.addEventListener('wheel',e=>{camDistance=THREE.MathUtils.cla
 
 function formatTime(t){const m=Math.floor(t/60),s=(t%60).toFixed(2).padStart(5,'0');return String(m).padStart(2,'0')+':'+s}
 function update(dt){
- if(keys.gas)speed+=22*dt;else speed-=5.5*dt;
- if(keys.brake)speed-=34*dt;
- speed=THREE.MathUtils.clamp(speed,-4,58);
- const steerInput=(keys.left?1:0)-(keys.right?1:0); // Corrected: left input steers left, right input steers right.
- const grip=THREE.MathUtils.clamp(Math.abs(speed)/12,.22,1);
- yaw+=steerInput*dt*(.35+Math.abs(speed)*.025)*grip*(speed>=0?1:-1);
+ if(keys.gas)speed+=DRIVING.acceleration*dt;else speed-=DRIVING.coastingDeceleration*dt;
+ if(keys.brake)speed-=DRIVING.brakingDeceleration*dt;
+ speed=THREE.MathUtils.clamp(speed,DRIVING.reverseLimit,DRIVING.maxSpeed);
+ const steerInput=(keys.left?1:0)-(keys.right?1:0); // Left and right controls match their directions.
+ const speedRatio=THREE.MathUtils.clamp(Math.abs(speed)/DRIVING.maxSpeed,0,1);
+ const steeringRate=THREE.MathUtils.lerp(DRIVING.steeringAtLowSpeed,DRIVING.steeringAtMaxSpeed,speedRatio);
+ yaw+=steerInput*dt*steeringRate*(speed>=0?1:-1);
  const forward=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));
  carRoot.position.addScaledVector(forward,speed*dt);
  carRoot.rotation.y=yaw;
@@ -314,11 +327,14 @@ function update(dt){
  const normalized=Math.sqrt((rx/RX)**2+(rz/RZ)**2);
  const distanceFromCenter=Math.abs(normalized-1)*((RX+RZ)*.5);
  if(distanceFromCenter>ROAD*.58){speed*=Math.pow(.12,dt);document.querySelector('#message').textContent='PIST SINIRI'}
+ else if(document.querySelector('#message').textContent==='PIST SINIRI'){
+  document.querySelector('#message').textContent=lap>1?'TUR '+lap:'BAŞLA!';
+ }
  carRoot.position.y=.04;
 }
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- if(running&&raceStarted&&!finished){update(dt);elapsed+=dt}
+ if(running&&raceStarted&&!finished){update(dt);if(running&&raceStarted&&!finished)elapsed+=dt}
  const speedKmh=Math.round(Math.abs(speed)*3.6);
  const gear=speedKmh<2?'N':speedKmh<35?'1':speedKmh<70?'2':speedKmh<110?'3':speedKmh<155?'4':speedKmh<195?'5':'6';
  document.querySelector('#gear').textContent=gear;
