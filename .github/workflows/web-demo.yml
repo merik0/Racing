@@ -33,6 +33,10 @@ jobs:
           test -s web/game.js
           test -s web/assets.js
           test -s web/README.md
+          grep -q 'id="finish-screen"' web/index.html
+          grep -q 'id="final-standings"' web/index.html
+          grep -q 'function renderFinalStandings' web/game.js
+          grep -q 'playerFinishPosition' web/game.js
           grep -q 'three@0.160.0' web/index.html
           node --input-type=module -e "import('./web/assets.js').then(({ASSETS}) => { const values = [ASSETS.environment.hdri, ASSETS.vehicle.model, ASSETS.scenery.base + ASSETS.scenery.forest, ASSETS.scenery.base + ASSETS.scenery.tents, ...Object.values(ASSETS.asphalt)]; if (values.some(value => !value.startsWith('https://'))) process.exit(1); if (new Set(values).size !== values.length) process.exit(1); console.log('Asset catalogue OK:', values.length, 'URLs'); })"
           ! grep -Eq 'https?://' web/game.js
