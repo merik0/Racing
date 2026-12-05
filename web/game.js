@@ -270,7 +270,7 @@ const finishScreen=document.querySelector('#finish-screen');
 function startRace(){
  clearInterval(startRace.interval);speed=0;lateralSpeed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;finished=false;raceStarted=false;running=false;
  Object.keys(keys).forEach(name=>keys[name]=false);
- rivals.forEach((rival,index)=>{rival.progress=-.48*(index+1);rival.phase=index*1.7;updateRivalPosition(rival)});
+ rivals.forEach((rival,index)=>{rival.progress=-.48*(index+1);rival.phase=index*1.7;rival.lane=rival.homeLane;rival.targetLane=rival.homeLane;updateRivalPosition(rival)});
  carRoot.position.set(RX,0,0);carRoot.rotation.y=0;
  finishScreen.classList.add('hidden');countdownEl.classList.remove('hidden');
  let count=3;countdownNumber.textContent=String(count);document.querySelector('#message').textContent='HAZIR OL';
@@ -305,7 +305,7 @@ const rivals=rivalPaints.map((color,index)=>{
  }
  root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
  scene.add(root);
- const rival={root,progress:-.48*(index+1),phase:index*1.7,pace:.315+index*.018,lane:(index-1)*2.1};
+ const rival={root,progress:-.48*(index+1),phase:index*1.7,pace:.315+index*.018,lane:(index-1)*2.1,homeLane:(index-1)*2.1,targetLane:(index-1)*2.1};
  updateRivalPosition(rival);
  return rival;
 });
@@ -316,10 +316,50 @@ function updateRivalPosition(rival){
  const dx=-rx*Math.sin(angle),dz=rz*Math.cos(angle);
  rival.root.rotation.y=Math.atan2(dx,dz);
 }
+function wrapAngle(angle){
+ while(angle>Math.PI)angle-=Math.PI*2;
+ while(angle<-Math.PI)angle+=Math.PI*2;
+ return angle;
+}
 function updateRivals(dt){
+ const radius=(RX+RZ)*.5;
+ const lanes=[-4.8,-2.4,0,2.4,4.8];
+ const playerAngle=Math.atan2(carRoot.position.z/RZ,carRoot.position.x/RX);
+ const playerNorm=Math.sqrt((carRoot.position.x/RX)**2+(carRoot.position.z/RZ)**2);
+ const playerLane=THREE.MathUtils.clamp((playerNorm-1)*radius,-6.5,6.5);
+ const traffic=[...rivals.map(r=>({angle:r.progress,lane:r.lane,owner:r})),{angle:playerAngle,lane:playerLane,owner:null}];
+
  for(const rival of rivals){
-  const pace=rival.pace+Math.sin(elapsed*.17+rival.phase)*.012;
-  rival.progress+=pace*dt;
+  let carAhead=false;
+  const isLaneBlocked=lane=>traffic.some(car=>{
+   if(car.owner===rival)return false;
+   const gap=wrapAngle(car.angle-rival.progress)*radius;
+   return Math.abs(gap)<8.5&&Math.abs(car.lane-lane)<2.05;
+  });
+  for(const car of traffic){
+   if(car.owner===rival)continue;
+   const gap=wrapAngle(car.angle-rival.progress)*radius;
+   if(gap>0&&gap<17&&Math.abs(car.lane-rival.lane)<2.05)carAhead=true;
+  }
+
+  const available=lanes.filter(lane=>!isLaneBlocked(lane));
+  if(carAhead&&available.length){
+   available.sort((a,b)=>Math.abs(a-rival.lane)-Math.abs(b-rival.lane));
+   rival.targetLane=available[0];
+  }else if(!isLaneBlocked(rival.homeLane)){
+   rival.targetLane=rival.homeLane;
+  }else if(available.length){
+   available.sort((a,b)=>Math.abs(a-rival.lane)-Math.abs(b-rival.lane));
+   rival.targetLane=available[0];
+  }else{
+   rival.targetLane=rival.lane;
+  }
+
+  const blockedAhead=carAhead&&!available.length;
+  const passing=carAhead&&available.length>0&&Math.abs(rival.targetLane-rival.lane)>.3;
+  rival.lane+= (rival.targetLane-rival.lane)*Math.min(1,dt*2.2);
+  const pace=rival.pace+Math.sin(elapsed*.17+rival.phase)*.01+(passing?.035:0);
+  rival.progress+=pace*(blockedAhead?.78:1)*dt;
   updateRivalPosition(rival);
  }
 }
