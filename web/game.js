@@ -270,6 +270,7 @@ const finishScreen=document.querySelector('#finish-screen');
 function startRace(){
  clearInterval(startRace.interval);speed=0;lateralSpeed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;finished=false;raceStarted=false;running=false;
  Object.keys(keys).forEach(name=>keys[name]=false);
+ rivals.forEach((rival,index)=>{rival.progress=-.48*(index+1);rival.phase=index*1.7;updateRivalPosition(rival)});
  carRoot.position.set(RX,0,0);carRoot.rotation.y=0;
  finishScreen.classList.add('hidden');countdownEl.classList.remove('hidden');
  let count=3;countdownNumber.textContent=String(count);document.querySelector('#message').textContent='HAZIR OL';
@@ -286,6 +287,42 @@ document.querySelector('#restart').onclick=()=>{document.querySelector('#pause-s
 document.querySelector('#race-again').onclick=()=>startRace();
 document.querySelector('#camera').onclick=()=>{orbit=0;pitch=.24;camDistance=10};
 carRoot.position.set(RX,0,0);
+
+// Three lightweight opponents follow the oval racing line at different paces.
+const rivalBodyGeometry=new THREE.BoxGeometry(1.82,.58,3.65);
+const rivalCabinGeometry=new THREE.BoxGeometry(1.32,.58,1.55);
+const rivalWheelGeometry=new THREE.CylinderGeometry(.34,.34,.24,10);
+const rivalWheelMaterial=mat(0x111318,.88);
+const rivalPaints=[0x1976d2,0xf0b429,0x21a179];
+const rivals=rivalPaints.map((color,index)=>{
+ const root=new THREE.Group();
+ const paint=mat(color,.34),glass=mat(0x172b3c,.24);
+ const body=new THREE.Mesh(rivalBodyGeometry,paint);body.position.y=.68;root.add(body);
+ const cabin=new THREE.Mesh(rivalCabinGeometry,glass);cabin.position.set(0,1.18,-.18);root.add(cabin);
+ for(const x of [-.91,.91])for(const z of [-1.12,1.12]){
+  const wheel=new THREE.Mesh(rivalWheelGeometry,rivalWheelMaterial);
+  wheel.rotation.z=Math.PI/2;wheel.position.set(x,.39,z);root.add(wheel);
+ }
+ root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+ scene.add(root);
+ const rival={root,progress:-.48*(index+1),phase:index*1.7,pace:.315+index*.018,lane:(index-1)*2.1};
+ updateRivalPosition(rival);
+ return rival;
+});
+function updateRivalPosition(rival){
+ const angle=rival.progress;
+ const rx=RX+rival.lane,rz=RZ+rival.lane;
+ rival.root.position.set(rx*Math.cos(angle),.04,rz*Math.sin(angle));
+ const dx=-rx*Math.sin(angle),dz=rz*Math.cos(angle);
+ rival.root.rotation.y=Math.atan2(dx,dz);
+}
+function updateRivals(dt){
+ for(const rival of rivals){
+  const pace=rival.pace+Math.sin(elapsed*.17+rival.phase)*.012;
+  rival.progress+=pace*dt;
+  updateRivalPosition(rival);
+ }
+}
 let drag=null;
 const activePointers=new Map();
 let pinchDistance=0;
@@ -365,7 +402,7 @@ function update(dt){
 }
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
- if(running&&raceStarted&&!finished){update(dt);if(running&&raceStarted&&!finished)elapsed+=dt}
+ if(running&&raceStarted&&!finished){update(dt);if(running&&raceStarted&&!finished){elapsed+=dt;updateRivals(dt)}}
  if(debugStats&&now-lastStatsUpdate>250){lastStatsUpdate=now;debugStats.textContent=`Çizim: ${renderer.info.render.calls} | Üçgen: ${renderer.info.render.triangles.toLocaleString('tr-TR')}`;}
  const speedKmh=Math.round(Math.abs(speed)*3.6);
  const gear=speedKmh<2?'N':speedKmh<35?'1':speedKmh<70?'2':speedKmh<110?'3':speedKmh<155?'4':speedKmh<195?'5':'6';
