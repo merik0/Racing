@@ -60,6 +60,7 @@ public class ProceduralTrack : MonoBehaviour
         CreateRoad(root.transform);
         CreateBarriers(root.transform);
         CreateEdgeLines(root.transform);
+        CreateKerbs(root.transform);
         CreateStartFinishMarking(root.transform);
         CreateRaceGates(root.transform);
         CreateTracksideScenery(root.transform);
@@ -304,6 +305,65 @@ public class ProceduralTrack : MonoBehaviour
         if (solid) Destroy(solid);
         part.GetComponent<Renderer>().sharedMaterial =
             finishLine ? markingMaterial : barrierLightMaterial;
+    }
+
+    private void CreateKerbs(Transform parent)
+    {
+        CreateKerbMesh(parent, -1f, "Outer Red White Kerb");
+        CreateKerbMesh(parent, 1f, "Inner Red White Kerb");
+    }
+
+    private void CreateKerbMesh(Transform parent, float sideSign, string objectName)
+    {
+        int count = Mathf.Max(48, segments);
+        Vector3[] vertices = new Vector3[count * 4];
+        var redTriangles = new System.Collections.Generic.List<int>(count * 6);
+        var whiteTriangles = new System.Collections.Generic.List<int>(count * 6);
+
+        for (int i = 0; i < count; i++)
+        {
+            float a0 = i * Mathf.PI * 2f / count;
+            float a1 = (i + 1) * Mathf.PI * 2f / count;
+            Vector3 c0 = CenterAt(a0);
+            Vector3 c1 = CenterAt(a1);
+            Vector3 t0 = TangentAt(a0).normalized;
+            Vector3 t1 = TangentAt(a1).normalized;
+            Vector3 s0 = new Vector3(t0.z, 0f, -t0.x).normalized * sideSign;
+            Vector3 s1 = new Vector3(t1.z, 0f, -t1.x).normalized * sideSign;
+            float inner = roadWidth * 0.5f - 0.9f;
+            float outer = roadWidth * 0.5f + 0.15f;
+            int v = i * 4;
+
+            vertices[v] = c0 + s0 * inner + Vector3.up * 0.085f;
+            vertices[v + 1] = c0 + s0 * outer + Vector3.up * 0.085f;
+            vertices[v + 2] = c1 + s1 * inner + Vector3.up * 0.085f;
+            vertices[v + 3] = c1 + s1 * outer + Vector3.up * 0.085f;
+
+            var target = (i / 3) % 2 == 0 ? redTriangles : whiteTriangles;
+            target.Add(v);
+            target.Add(v + 2);
+            target.Add(v + 1);
+            target.Add(v + 1);
+            target.Add(v + 2);
+            target.Add(v + 3);
+        }
+
+        Mesh mesh = new Mesh { name = objectName + " Mesh" };
+        mesh.indexFormat = vertices.Length > 65535
+            ? UnityEngine.Rendering.IndexFormat.UInt32
+            : UnityEngine.Rendering.IndexFormat.UInt16;
+        mesh.vertices = vertices;
+        mesh.subMeshCount = 2;
+        mesh.SetTriangles(redTriangles, 0);
+        mesh.SetTriangles(whiteTriangles, 1);
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+
+        GameObject kerb = new GameObject(objectName);
+        kerb.transform.SetParent(parent, false);
+        kerb.AddComponent<MeshFilter>().sharedMesh = mesh;
+        kerb.AddComponent<MeshRenderer>().sharedMaterials =
+            new[] { barrierRedMaterial, barrierLightMaterial };
     }
 
     private void CreateTracksideScenery(Transform parent)
