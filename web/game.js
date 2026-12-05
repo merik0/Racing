@@ -322,47 +322,37 @@ function wrapAngle(angle){
  return angle;
 }
 function updateRivals(dt){
- const radius=(RX+RZ)*.5;
- const lanes=[-4.8,-2.4,0,2.4,4.8];
+ const radius=(RX+RZ)*.5,lanes=[-4.8,-2.4,0,2.4,4.8];
  const playerAngle=Math.atan2(carRoot.position.z/RZ,carRoot.position.x/RX);
  const playerNorm=Math.sqrt((carRoot.position.x/RX)**2+(carRoot.position.z/RZ)**2);
  const playerLane=THREE.MathUtils.clamp((playerNorm-1)*radius,-6.5,6.5);
- const traffic=[...rivals.map(r=>({angle:r.progress,lane:r.lane,owner:r})),{angle:playerAngle,lane:playerLane,owner:null}];
-
+ const traffic=[...rivals.map(r=>({angle:r.progress,lane:r.lane,owner:r,pace:r.pace})),{angle:playerAngle,lane:playerLane,owner:null,pace:Math.abs(speed)/Math.max(DRIVING.maxSpeed,1)}];
  for(const rival of rivals){
   if(rival.finishedAt!==null)continue;
-  let carAhead=false;
-  const isLaneBlocked=lane=>traffic.some(car=>{
-   if(car.owner===rival)return false;
-   const gap=wrapAngle(car.angle-rival.progress)*radius;
-   return Math.abs(gap)<8.5&&Math.abs(car.lane-lane)<2.05;
-  });
-  for(const car of traffic){
-   if(car.owner===rival)continue;
-   const gap=wrapAngle(car.angle-rival.progress)*radius;
-   if(gap>0&&gap<17&&Math.abs(car.lane-rival.lane)<2.05)carAhead=true;
-  }
-
-  const available=lanes.filter(lane=>!isLaneBlocked(lane));
-  if(carAhead&&available.length){
-   available.sort((a,b)=>Math.abs(a-rival.lane)-Math.abs(b-rival.lane));
-   rival.targetLane=available[0];
-  }else if(!isLaneBlocked(rival.homeLane)){
-   rival.targetLane=rival.homeLane;
-  }else if(available.length){
-   available.sort((a,b)=>Math.abs(a-rival.lane)-Math.abs(b-rival.lane));
-   rival.targetLane=available[0];
-  }else{
-   rival.targetLane=rival.lane;
-  }
-
-  const blockedAhead=carAhead&&!available.length;
-  const passing=carAhead&&available.length>0&&Math.abs(rival.targetLane-rival.lane)>.3;
-  rival.lane+= (rival.targetLane-rival.lane)*Math.min(1,dt*2.2);
+  rival.laneChangeCooldown=Math.max(0,(rival.laneChangeCooldown||0)-dt);
+  const nearby=traffic.filter(car=>car.owner!==rival).map(car=>({...car,gap:wrapAngle(car.angle-rival.progress)*radius})).filter(car=>Math.abs(car.gap)<22);
+  let nearestAhead=null,nearestGap=Infinity;
+  for(const car of nearby)if(car.gap>0&&car.gap<nearestGap&&Math.abs(car.lane-rival.lane)<2.8){nearestAhead=car;nearestGap=car.gap;}
+  const laneSafety=lane=>{
+   let front=Infinity,rear=Infinity;
+   for(const car of nearby){if(Math.abs(car.lane-lane)>2)continue;if(car.gap>=0)front=Math.min(front,car.gap);else rear=Math.min(rear,Math.abs(car.gap));}
+   return {front,rear,safe:front>7.5&&rear>6.5};
+  };
+  const currentSafe=laneSafety(rival.lane);
+  const wantsPass=!!nearestAhead&&nearestGap<14&&(nearestAhead.owner===null||nearestAhead.pace<rival.pace+.04);
+  if(rival.laneChangeCooldown===0&&wantsPass){
+   const candidates=lanes.map(lane=>({lane,...laneSafety(lane)})).filter(o=>o.safe&&Math.abs(o.lane-rival.lane)>1.2);
+   candidates.sort((a,b)=>((Math.min(b.front,24)*.8+Math.min(b.rear,18)*.35-Math.abs(b.lane-rival.homeLane)*.22)-(Math.min(a.front,24)*.8+Math.min(a.rear,18)*.35-Math.abs(a.lane-rival.homeLane)*.22)));
+   if(candidates.length){rival.targetLane=candidates[0].lane;rival.laneChangeCooldown=1.15;}
+  }else if(!wantsPass&&rival.laneChangeCooldown===0&&laneSafety(rival.homeLane).safe){rival.targetLane=rival.homeLane;}
+  if(!laneSafety(rival.targetLane).safe&&rival.targetLane!==rival.lane)rival.targetLane=rival.lane;
+  rival.lane+=(rival.targetLane-rival.lane)*Math.min(1,dt*2.5);
   const gapToPlayer=lapProgress-rival.progress;
-  const catchUp=THREE.MathUtils.clamp(gapToPlayer*.004,-.045,.075);
-  const pace=THREE.MathUtils.clamp(rival.pace+catchUp+Math.sin(elapsed*.17+rival.phase)*.008+(passing?.035:0),.58,.88);
-  rival.progress+=pace*(blockedAhead?.78:1)*dt;
+  const catchUp=THREE.MathUtils.clamp(gapToPlayer*.0035,-.035,.06);
+  const passing=wantsPass&&Math.abs(rival.targetLane-rival.lane)>.25;
+  const boxedIn=nearestAhead&&nearestGap<7.5&&!currentSafe.safe&&!passing;
+  const pace=THREE.MathUtils.clamp(rival.pace+catchUp+Math.sin(elapsed*.17+rival.phase)*.006+(passing?.025:0),.58,.88);
+  rival.progress+=pace*(boxedIn?.82:1)*dt;
   if(rival.progress>=Math.PI*6&&rival.finishedAt===null){rival.finishedAt=elapsed;rival.finishPosition=++finishOrder;}
   updateRivalPosition(rival);
  }
