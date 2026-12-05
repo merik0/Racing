@@ -270,10 +270,10 @@ const finishScreen=document.querySelector('#finish-screen');
 function startRace(){
  clearInterval(startRace.interval);speed=0;lateralSpeed=0;lap=1;elapsed=0;yaw=0;lastAngle=0;lapProgress=0;finished=false;raceStarted=false;running=false;
  Object.keys(keys).forEach(name=>keys[name]=false);
- rivals.forEach((rival,index)=>{rival.progress=-.48*(index+1);rival.phase=index*1.7;rival.lane=rival.homeLane;rival.targetLane=rival.homeLane;updateRivalPosition(rival)});
+ rivals.forEach((rival,index)=>{rival.progress=-.48*(index+1);rival.phase=index*1.7;rival.lane=rival.homeLane;rival.targetLane=rival.homeLane;rival.finishedAt=null;updateRivalPosition(rival)});
  carRoot.position.set(RX,0,0);carRoot.rotation.y=0;
  finishScreen.classList.add('hidden');countdownEl.classList.remove('hidden');
- let count=3;countdownNumber.textContent=String(count);document.querySelector('#message').textContent='HAZIR OL';
+ let count=3;countdownNumber.textContent=String(count);document.querySelector('#result-position').textContent='';document.querySelector('#result-detail').textContent='';document.querySelector('#message').textContent='HAZIR OL';
  startRace.interval=setInterval(()=>{count--;if(count>0){countdownNumber.textContent=String(count)}else{clearInterval(startRace.interval);countdownEl.classList.add('hidden');raceStarted=true;running=true;last=performance.now();document.querySelector('#message').textContent='BAŞLA!'}},850);
 }
 const keys={left:false,right:false,gas:false,brake:false};
@@ -305,7 +305,7 @@ const rivals=rivalPaints.map((color,index)=>{
  }
  root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
  scene.add(root);
- const rival={root,progress:-.48*(index+1),phase:index*1.7,pace:.315+index*.018,lane:(index-1)*2.1,homeLane:(index-1)*2.1,targetLane:(index-1)*2.1};
+ const rival={root,progress:-.48*(index+1),phase:index*1.7,pace:[.69,.74,.78][index],lane:(index-1)*2.1,homeLane:(index-1)*2.1,targetLane:(index-1)*2.1,finishedAt:null};
  updateRivalPosition(rival);
  return rival;
 });
@@ -330,6 +330,7 @@ function updateRivals(dt){
  const traffic=[...rivals.map(r=>({angle:r.progress,lane:r.lane,owner:r})),{angle:playerAngle,lane:playerLane,owner:null}];
 
  for(const rival of rivals){
+  if(rival.finishedAt!==null)continue;
   let carAhead=false;
   const isLaneBlocked=lane=>traffic.some(car=>{
    if(car.owner===rival)return false;
@@ -358,8 +359,11 @@ function updateRivals(dt){
   const blockedAhead=carAhead&&!available.length;
   const passing=carAhead&&available.length>0&&Math.abs(rival.targetLane-rival.lane)>.3;
   rival.lane+= (rival.targetLane-rival.lane)*Math.min(1,dt*2.2);
-  const pace=rival.pace+Math.sin(elapsed*.17+rival.phase)*.01+(passing?.035:0);
+  const gapToPlayer=lapProgress-rival.progress;
+  const catchUp=THREE.MathUtils.clamp(gapToPlayer*.004,-.045,.075);
+  const pace=THREE.MathUtils.clamp(rival.pace+catchUp+Math.sin(elapsed*.17+rival.phase)*.008+(passing?.035:0),.58,.88);
   rival.progress+=pace*(blockedAhead?.78:1)*dt;
+  if(rival.progress>=Math.PI*6&&rival.finishedAt===null)rival.finishedAt=elapsed;
   updateRivalPosition(rival);
  }
 }
@@ -434,17 +438,20 @@ function update(dt){
  lastAngle=approx;
  const completedLaps=Math.floor(Math.max(0,lapProgress)/(Math.PI*2));
  lap=Math.min(3,completedLaps+1);
- if(completedLaps>=3&&!finished){speed=0;lateralSpeed=0;running=false;raceStarted=false;finished=true;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI';document.querySelector('#result-time').textContent=formatTime(elapsed);finishScreen.classList.remove('hidden')}
+ if(completedLaps>=3&&!finished){speed=0;lateralSpeed=0;running=false;raceStarted=false;finished=true;const finalStandings=getStandings();const playerPlace=finalStandings.findIndex(entry=>entry.id==='player')+1;document.querySelector('#message').textContent='YARIŞ TAMAMLANDI';document.querySelector('#result-time').textContent=formatTime(elapsed);document.querySelector('#result-position').textContent=playerPlace+'. SIRA';document.querySelector('#result-detail').textContent=playerPlace===1?'MÜKEMMEL YARIŞ!':playerPlace===2?'PODYUMDA!':playerPlace===3?'SONRAKİ YARIŞTA DAHA İYİ!':'YARIŞI TAMAMLA, DAHA İYİSİNİ YAP!';finishScreen.classList.remove('hidden')}
  else if(completedLaps>0){document.querySelector('#message').textContent='TUR '+lap}
  if(!onRoad)document.querySelector('#message').textContent='PIST SINIRI';
  else if(document.querySelector('#message').textContent==='PIST SINIRI')document.querySelector('#message').textContent=lap>1?'TUR '+lap:'BAŞLA!';
  carRoot.position.y=.04;
 }
+function getStandings(){
+ return [{id:'player',progress:lapProgress,finished:finished},...rivals.map((rival,index)=>({id:'rival-'+index,progress:rival.progress,finished:rival.finishedAt!==null}))].sort((a,b)=>b.progress-a.progress);
+}
 function updateLeaderboard(){
- const standings=[{id:'player',progress:lapProgress},...rivals.map((rival,index)=>({id:'rival-'+index,progress:rival.progress}))].sort((a,b)=>b.progress-a.progress);
+ const standings=getStandings();
  const playerIndex=standings.findIndex(entry=>entry.id==='player');
  document.querySelector('#position').textContent='SIRA '+(playerIndex+1)+' / 4';
- standings.forEach((entry,index)=>{const row=document.querySelector(entry.id==='player'?'#rank-player':'#rank-'+entry.id);if(row){row.querySelector('b').textContent=String(index+1);row.classList.toggle('player',entry.id==='player')}});
+ standings.forEach((entry,index)=>{const row=document.querySelector(entry.id==='player'?'#rank-player':'#rank-'+entry.id);if(row){row.querySelector('b').textContent=String(index+1);row.classList.toggle('player',entry.id==='player');row.classList.toggle('finished',entry.finished)}});
 }
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
