@@ -440,6 +440,12 @@ function update(dt){
  else if(document.querySelector('#message').textContent==='PIST SINIRI')document.querySelector('#message').textContent=lap>1?'TUR '+lap:'BAŞLA!';
  carRoot.position.y=.04;
 }
+function updateLeaderboard(){
+ const standings=[{id:'player',progress:lapProgress},...rivals.map((rival,index)=>({id:'rival-'+index,progress:rival.progress}))].sort((a,b)=>b.progress-a.progress);
+ const playerIndex=standings.findIndex(entry=>entry.id==='player');
+ document.querySelector('#position').textContent='SIRA '+(playerIndex+1)+' / 4';
+ standings.forEach((entry,index)=>{const row=document.querySelector(entry.id==='player'?'#rank-player':'#rank-'+entry.id);if(row){row.querySelector('b').textContent=String(index+1);row.classList.toggle('player',entry.id==='player')}});
+}
 function animate(now){
  requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.04);last=now;
  if(running&&raceStarted&&!finished){update(dt);if(running&&raceStarted&&!finished){elapsed+=dt;updateRivals(dt)}}
@@ -450,6 +456,7 @@ function animate(now){
  document.querySelector('#speed').textContent=String(speedKmh).padStart(3,'0');
  document.querySelector('#lap').textContent='TUR '+lap+' / 3';
  document.querySelector('#timer').textContent=formatTime(elapsed);
+ updateLeaderboard();
  const target=carRoot.position.clone().add(new THREE.Vector3(0,1.15,0));
  const behind=new THREE.Vector3(-Math.sin(yaw+orbit),0,-Math.cos(yaw+orbit));
  const camPos=target.clone().addScaledVector(behind,camDistance);
